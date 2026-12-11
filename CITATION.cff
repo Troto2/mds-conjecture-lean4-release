@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization or accompanying papers, please cite it as below."
+title: "FiniteFieldFermat: Lean 4 Formalization of the MDS Conjecture, Twisted Veronese Rigidity, and the Characteristic-3 Boundary"
+type: software
+authors:
+  - family-names: Li
+    given-names: Zhengbiao
+    affiliation: Yellow River Conservancy Technical University
+version: 1.0.0
+date-released: 2026-12-11
+license: Apache-2.0
+repository-code: https://github.com/Troto2/mds-conjecture-lean4-release
+url: https://github.com/Troto2/mds-conjecture-lean4-release
+abstract: >-
+  Pure-kernel Lean 4 formalization (80 modules, 77,751 lines, zero sorry, zero
+  native_decide, standard axioms only) of classical and modern MDS coding
+  theory (Segre 1955, Ball 2012, Ball-De Beule 2012, Fan 2026), twisted
+  Veronese geometry, Lucas-Hasse duality towers, elementary char-3 dim-5 MDS
+  closure, and the characteristic-3 exterior-lifting boundary reductions
+  through Stage 59, with bilingual papers and technical verification reports.
+keywords:
+  - MDS conjecture
+  - finite fields
+  - twisted Veronese
+  - exterior lifting complex
+  - Lean 4
+  - formal verification
+  - coding theory

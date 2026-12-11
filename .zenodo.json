@@ -1,0 +1,33 @@
+{
+  "title": "FiniteFieldFermat: Lean 4 Formalization of the MDS Conjecture, Twisted Veronese Rigidity, and the Characteristic-3 Boundary",
+  "description": "<p>Pure-kernel Lean 4 formalization (80 modules, 77,751 lines, 1,120 theorems/lemmas, zero <code>sorry</code>, zero <code>native_decide</code>, standard axioms only) covering classical and modern MDS coding theory, &sigma;-twisted Veronese geometry, and the exterior-lifting boundary in characteristic 3.</p><p>Includes complete formalizations of Segre (1955), Ball (2012), Ball–De Beule (2012), Xiang Fan's odd-characteristic linear-in-q MDS bound (arXiv:2610.03740), and Schur/Gabidulin code rigidity, together with original modules spanning Stages 3–59 (Frobenius–Schur dimension jump, elementary odd-q P<sup>3</sup> and char-3 k=5 closures, Lucas–Hasse duality towers, char-3 Link 2 T<sub>1</sub> closures at r=3,4, and r=3 9-arc Route 2b exclusion reducing Link 2 T<sub>2</sub> at r=3 strictly to <code>IsParallelS2</code>), accompanied by bilingual papers and verification reports.</p>",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "Apache-2.0",
+  "creators": [
+    {
+      "name": "Li, Zhengbiao",
+      "affiliation": "Yellow River Conservancy Technical University"
+    }
+  ],
+  "keywords": [
+    "MDS conjecture",
+    "error-correcting codes",
+    "finite fields",
+    "twisted Veronese",
+    "exterior lifting complex",
+    "Hasse-Schmidt derivatives",
+    "Lean 4",
+    "Mathlib",
+    "formal verification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Troto2/mds-conjecture-lean4-release",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "language": "eng",
+  "notes": "Bilingual papers (English and Chinese), Lean 4 sources (80 FiniteFieldFermat modules + bundled PermSlices.WeightedFermatBounds), and multi-runner CI workflow."
+}
