@@ -153,52 +153,52 @@ jobs:
       - name: Pure-kernel axiom & forbidden-token audit
         run: |
           if [ -z "${{ inputs.target }}" ]; then
-            lake env lean --stdin << 'LEAN'
-            import FiniteFieldFermat
-            #print axioms FiniteFieldFermat.BallMDSConjecture.prime_field_mds_conjecture
-            #print axioms FiniteFieldFermat.BallDeBeuleMDS.ball_de_beule_mds_conjecture
-            #print axioms FiniteFieldFermat.Stage49Char3T1Closure.char3_ker_D3_2_implies_S2
-            #print axioms FiniteFieldFermat.Stage59Char3NineArcRoute2bExclusion.char3_dim3_9arc_rk8_supp9_R2b_detFunctional
-            #print axioms FiniteFieldFermat.Stage59Char3NineArcRoute2bExclusion.char3_dim3_T2_from_parallelS2
-            LEAN
+            printf '%s\n' \
+              'import FiniteFieldFermat' \
+              '#print axioms FiniteFieldFermat.BallMDSConjecture.prime_field_mds_conjecture' \
+              '#print axioms FiniteFieldFermat.BallDeBeuleMDS.ball_de_beule_mds_conjecture' \
+              '#print axioms FiniteFieldFermat.Stage49Char3T1Closure.char3_ker_D3_2_implies_S2' \
+              '#print axioms FiniteFieldFermat.Stage59Char3NineArcRoute2bExclusion.char3_dim3_9arc_rk8_supp9_R2b_detFunctional' \
+              '#print axioms FiniteFieldFermat.Stage59Char3NineArcRoute2bExclusion.char3_dim3_T2_from_parallelS2' \
+              | lake env lean --stdin
           fi
 
-          python3 - << 'PY'
+          python3 -c '
           import pathlib, re, sys
 
           def strip_lean_comments(src: str) -> str:
               out = []
               i, n, depth = 0, len(src), 0
               while i < n:
-                  if depth == 0 and src[i:i+2] == '--':
-                      while i < n and src[i] != '\n':
+                  if depth == 0 and src[i:i+2] == "--":
+                      while i < n and src[i] != "\n":
                           i += 1
-                  elif src[i:i+2] == '/-':
+                  elif src[i:i+2] == "/-":
                       depth += 1
                       i += 2
-                  elif depth > 0 and src[i:i+2] == '-/':
+                  elif depth > 0 and src[i:i+2] == "-/":
                       depth -= 1
                       i += 2
                   else:
                       if depth == 0:
                           out.append(src[i])
                       i += 1
-              return ''.join(out)
+              return "".join(out)
 
-          pattern = re.compile(r'\b(sorry|admit|native_decide|axiom|unsafe)\b')
-          files = list(pathlib.Path('FiniteFieldFermat').rglob('*.lean'))
-          if pathlib.Path('FiniteFieldFermat.lean').exists():
-              files.append(pathlib.Path('FiniteFieldFermat.lean'))
-          if pathlib.Path('PermSlices').exists():
-              files.extend(pathlib.Path('PermSlices').rglob('*.lean'))
+          pattern = re.compile(r"\b(sorry|admit|native_decide|axiom|unsafe)\b")
+          files = list(pathlib.Path("FiniteFieldFermat").rglob("*.lean"))
+          if pathlib.Path("FiniteFieldFermat.lean").exists():
+              files.append(pathlib.Path("FiniteFieldFermat.lean"))
+          if pathlib.Path("PermSlices").exists():
+              files.extend(pathlib.Path("PermSlices").rglob("*.lean"))
 
           hits = []
           for p in sorted(files):
-              clean = strip_lean_comments(p.read_text(encoding='utf-8'))
+              clean = strip_lean_comments(p.read_text(encoding="utf-8"))
               for m in pattern.finditer(clean):
                   hits.append(f"{p}: {m.group(0)}")
           if hits:
               print("Forbidden tokens found:\n" + "\n".join(hits))
               sys.exit(1)
           print(f"Pure-kernel audit passed across {len(files)} Lean files.")
-          PY
+          '
