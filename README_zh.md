@@ -26,13 +26,13 @@
 - **扭曲 Veronese、Hasse–Schmidt 与 Lucas 对偶体系**（`Stage15`–`Stage47`）：建立 $\sigma$-扭曲 Veronese-2 刚性、紧致 $2r+2$ 支撑界、Glynn–Frobenius 族、全阶 Lucas–Hasse 对偶塔、高维 $(1,\sigma)$-超曲面消去以及模 $p$ Ball 权切片刚性。
 - **特征 3 Fan 边界 —— Link 2 (T₁) 闭合**（`Stage49Char3T1Closure`、`Stage50Char3GeneralRT1Closure`、`Stage51GeneralRAbstractSKVanishing`）：
   - 无条件闭合特征 3 下 $r = 3$ 与 $r = 4$ 的 Link 2 ( $T_1$ )，并建立一般 $r \ge 2$ 到星型张量匹配核的归约。
-  - 证明维数 3 的全特征抽象 $S_k$ 消失，以及在 $\binom{r+1}{2} \ne 0$ 条件下的一般 $r$ 抽象 $T_2$ 消失，同时刻画了特征 3 下 $r = 5$ 的尖锐障碍 $\binom{6}{2} = 15 \equiv 0 \pmod 3$ 。
+  - 证明维数 3 的全特征抽象 $S_k$ 消失，以及在 $\binom{r+1}{2} \ne 0$ 条件下的一般 $r$ 抽象 $T_2$ 消失，同时刻画了特征 3 下 $r = 5$ 的尖锐障碍 $\binom{6}{2} = 15 \equiv 0 (\mathrm{mod}\ 3)$ 。
 - **特征 3 Fan 边界 —— Link 2 (T₂) 归约至 Stage 59**（`Stage52`–`Stage59`）：
-  - **9-Arc Veronese 二分定理**（`Stage52`、`Stage56`）： $\mathbb{P}^3$ 中的 9-arc 落在有理正规三次曲线（twisted cubic）上当且仅当 $\operatorname{rk}(\operatorname{Ver}_2) = 7$ ；否则必有 $\operatorname{rk}(\operatorname{Ver}_2) \in \{8, 9\}$ 。
-  - **8-Arc S₂ 刚性**（`Stage55`、`Stage56`）：在任意 $\operatorname{char}(F) \ne 2$ 域上， $\mathbb{P}^3$ 中 8-arc 满足 $S_2(A) \ne 0$ 当且仅当其 Veronese-2 向量线性相关。
-  - **9-Arc 对标量坍缩与小支撑排除**（`Stage57`）：将特征 3 下 $D_3^{(2)}$ 的全部 $36 \times 105 = 3,780$ 条匹配差分方程坍缩为 36 条对标量方程，并排除 $\operatorname{rk}(\operatorname{Ver}_2) = 8$ 处所有支撑大小 $\le 8$ 的解。
-  - **Route 2a Step 2 闭合**（`Stage58`）：利用二次型配对刚性，排除 $\operatorname{rk}(\operatorname{Ver}_2) = 9$ 处所有平行 $S_2$ 解，并在 $\operatorname{rk}(\operatorname{Ver}_2) = 8$ 处将其精确刻画为一维 Veronese-2 线性相关空间。
-  - **Route 2b (`supp = 9`) 无条件排除**（`Stage59`）：通过五点正规化（`Norm5`）、特征 3 参数坍缩（`AlgParams.t_eq_zero`）与三个线性无关二次型（`qTriples_linearIndependent`），无条件排除 $\operatorname{rk}(\operatorname{Ver}_2) = 8$ 处全支撑非平行解。
+  - **9-Arc Veronese 二分定理**（`Stage52`、`Stage56`）： $\mathbb{P}^3$ 中的 9-arc 落在有理正规三次曲线（twisted cubic）上当且仅当 $\mathrm{rk}(\mathrm{Ver}_2) = 7$ ；否则必有 $\mathrm{rk}(\mathrm{Ver}_2) \in \{8, 9\}$ 。
+  - **8-Arc S₂ 刚性**（`Stage55`、`Stage56`）：在任意 $\mathrm{char}(F) \ne 2$ 域上， $\mathbb{P}^3$ 中 8-arc 满足 $S_2(A) \ne 0$ 当且仅当其 Veronese-2 向量线性相关。
+  - **9-Arc 对标量坍缩与小支撑排除**（`Stage57`）：将特征 3 下 $D_3^{(2)}$ 的全部 $36 \times 105 = 3,780$ 条匹配差分方程坍缩为 36 条对标量方程，并排除 $\mathrm{rk}(\mathrm{Ver}_2) = 8$ 处所有支撑大小 $\le 8$ 的解。
+  - **Route 2a Step 2 闭合**（`Stage58`）：利用二次型配对刚性，排除 $\mathrm{rk}(\mathrm{Ver}_2) = 9$ 处所有平行 $S_2$ 解，并在 $\mathrm{rk}(\mathrm{Ver}_2) = 8$ 处将其精确刻画为一维 Veronese-2 线性相关空间。
+  - **Route 2b (`supp = 9`) 无条件排除**（`Stage59`）：通过五点正规化（`Norm5`）、特征 3 参数坍缩（`AlgParams.t_eq_zero`）与三个线性无关二次型（`qTriples_linearIndependent`），无条件排除 $\mathrm{rk}(\mathrm{Ver}_2) = 8$ 处全支撑非平行解。
 
 > [!IMPORTANT]
 > **当前开放前沿**

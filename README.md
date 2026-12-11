@@ -26,13 +26,13 @@ This repository contains two tightly integrated tracks:
 - **Twisted Veronese, Hasse–Schmidt & Lucas Duality** (`Stage15`–`Stage47`): $\sigma$-twisted Veronese-2 rigidity, sharp $2r+2$ support bounds, Glynn–Frobenius families, all-order Lucas–Hasse duality tower, high-dimensional $(1,\sigma)$-hypersurface elimination, and mod-$p$ Ball-weight slice rigidity.
 - **Characteristic-3 Fan Boundary — Link 2 (T₁) Closure** (`Stage49Char3T1Closure`, `Stage50Char3GeneralRT1Closure`, `Stage51GeneralRAbstractSKVanishing`):
   - Unconditional closure of Link 2 ($T_1$) at $r = 3$ and $r = 4$, plus general-$r$ reduction to star-form matching kernels.
-  - Characteristic-free abstract $S_k$-vanishing in dimension 3 and all-$r$ abstract $T_2$-vanishing under $\binom{r+1}{2} \ne 0$, identifying the sharp obstruction $\binom{6}{2} = 15 \equiv 0 \pmod 3$ at $r = 5$ in characteristic 3.
+  - Characteristic-free abstract $S_k$-vanishing in dimension 3 and all-$r$ abstract $T_2$-vanishing under $\binom{r+1}{2} \ne 0$, identifying the sharp obstruction $\binom{6}{2} = 15 \equiv 0 (\mathrm{mod}\ 3)$ at $r = 5$ in characteristic 3.
 - **Characteristic-3 Fan Boundary — Link 2 (T₂) Reduction through Stage 59** (`Stage52`–`Stage59`):
-  - **9-Arc Veronese Dichotomy** (`Stage52`, `Stage56`): A 9-arc in $\mathbb{P}^3$ lies on a rational normal twisted cubic iff $\operatorname{rk}(\operatorname{Ver}_2) = 7$; otherwise $\operatorname{rk}(\operatorname{Ver}_2) \in \{8, 9\}$.
-  - **8-Arc S₂ Rigidity** (`Stage55`, `Stage56`): Over any field of characteristic $\ne 2$, $S_2(A) \ne 0$ on an 8-arc $A \subset \mathbb{P}^3$ iff $\operatorname{Ver}_2(A)$ is linearly dependent.
-  - **9-Arc Pair-Scalar Collapse & Small-Support Exclusion** (`Stage57`): Collapses all $36 \times 105 = 3,780$ matching-difference equations of the char-3 $D_3^{(2)}$ system to 36 pair-scalar equations and excludes all solutions of support $\le 8$ at $\operatorname{rk}(\operatorname{Ver}_2) = 8$.
-  - **Route 2a Step 2 Closure** (`Stage58`): Quadric-pairing rigidity excludes all parallel-$S_2$ solutions at $\operatorname{rk}(\operatorname{Ver}_2) = 9$ and identifies them with the 1D Veronese-2 dependence at $\operatorname{rk}(\operatorname{Ver}_2) = 8$.
-  - **Route 2b Exclusion (`supp = 9`)** (`Stage59`): Unconditionally excludes full-support ($\operatorname{supp} = 9$) non-parallel solutions at $\operatorname{rk}(\operatorname{Ver}_2) = 8$ via 5-point normalization (`Norm5`), parameter collapse (`AlgParams.t_eq_zero`), and three linearly independent quadrics (`qTriples_linearIndependent`).
+  - **9-Arc Veronese Dichotomy** (`Stage52`, `Stage56`): A 9-arc in $\mathbb{P}^3$ lies on a rational normal twisted cubic iff $\mathrm{rk}(\mathrm{Ver}_2) = 7$; otherwise $\mathrm{rk}(\mathrm{Ver}_2) \in \{8, 9\}$.
+  - **8-Arc S₂ Rigidity** (`Stage55`, `Stage56`): Over any field of characteristic $\ne 2$, $S_2(A) \ne 0$ on an 8-arc $A \subset \mathbb{P}^3$ iff $\mathrm{Ver}_2(A)$ is linearly dependent.
+  - **9-Arc Pair-Scalar Collapse & Small-Support Exclusion** (`Stage57`): Collapses all $36 \times 105 = 3,780$ matching-difference equations of the char-3 $D_3^{(2)}$ system to 36 pair-scalar equations and excludes all solutions of support $\le 8$ at $\mathrm{rk}(\mathrm{Ver}_2) = 8$.
+  - **Route 2a Step 2 Closure** (`Stage58`): Quadric-pairing rigidity excludes all parallel-$S_2$ solutions at $\mathrm{rk}(\mathrm{Ver}_2) = 9$ and identifies them with the 1D Veronese-2 dependence at $\mathrm{rk}(\mathrm{Ver}_2) = 8$.
+  - **Route 2b Exclusion (`supp = 9`)** (`Stage59`): Unconditionally excludes full-support ($\mathrm{supp} = 9$) non-parallel solutions at $\mathrm{rk}(\mathrm{Ver}_2) = 8$ via 5-point normalization (`Norm5`), parameter collapse (`AlgParams.t_eq_zero`), and three linearly independent quadrics (`qTriples_linearIndependent`).
 
 > [!IMPORTANT]
 > **Current Open Frontier**
