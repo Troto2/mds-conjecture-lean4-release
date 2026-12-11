@@ -1,0 +1,458 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{babel}
+\babelprovide[import, main]{chinese}
+\babelfont{rm}{Noto Serif CJK SC}
+\babelfont{sf}{Noto Sans CJK SC}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!60!black]{hyperref}
+
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+\emergencystretch=3.5em\sloppy
+\linespread{1.15}
+\renewcommand{\_}{\textunderscore\allowbreak}
+\newcommand{\br}{\allowbreak}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{problem}[theorem]{待证义务}
+\newtheorem{counterexample}[theorem]{已验证反例}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{注记}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\Ver}{\operatorname{Ver}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\charF}{\operatorname{char}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\code}[1]{\textup{\texttt{\footnotesize #1}}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\title{\textbf{特征 3 MDS 猜想的外积提升边界归约、二次曲面配对刚性与 Route~2b 排除}\\[0.4em]
+\large 基于 Lean~4 机器验证的逐步数学推导}
+
+\author{李政标\\
+\small 黄河水利职业技术大学\\
+\small \texttt{trototwice@outlook.com}}
+\date{2026年12月}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+本文呈现我们在 Lean~4（\code{FiniteFieldFermat}：80 个模块、77,751 行代码、1,120 条已验证定理、0 处 \code{sorry}、公理严格限定为 \code{[propext, Classical.choice, Quot.sound]}）中对特征 3 MDS 猜想在范祥（Xiang Fan, 2026）外积提升界 $B(3, 3^h) = 3^{h-1} + 2$ 之外边界的精确数学推导。文中每一定义、中间引理、反例与证明步骤均严格对应 \code{theorem\_registry.sqlite} 中登记并经 Lean~4 机器核验的实际推导图。从 $k = B(3, 3^h) + 1 = 3^{h-1} + 3$（$h \ge 3$，Stage~4）处的边界核见证出发，我们逐步展开：
+\begin{enumerate}
+    \item 借助 Kneser 平方分次与容斥恒等式无条件闭合特征 3 下 $r = 3$ 与 $r = 4$ 的 Link~2（$T_1$），并揭示 $r = 5$ 处 $\binom{6}{2} = 15 \equiv 0 \pmod 3$ 的尖锐障碍（Stages~49--51）；
+    \item 建立 Veronese-2 三次挠曲线刻画（$\rk(\Ver_2) \le 7 \implies \text{RNC}$）、绕过已验证 $\F_{27}$ 切线反例的剥离桥 $W_{\mathrm{ext}} \iff Q_x = 0$、$3 \times 3$ Cauchy--Binet 恒等式与 4 维普适 Pl\"ucker 子空间 $U_4^{\mathrm{univ}}$（Stages~52--54）；
+    \item 证明特征 3 下 $840 \to 8$ 匹配坍缩、任意特征（$\charF \ne 2$）7-弧 $\PP^2$ 与 8-弧 $\PP^3$ 的 $S_2$-刚性，以及 9-弧二分定理 $\rk(\Ver_2) \in \{7\} \cup \{8, 9\}$（Stages~55--56）；
+    \item 证明 9-弧 $3{,}780 \to 36$ 点对标量坍缩、排除 $\rk(\Ver_2) = 8$ 下 $\supp(c) \le 8$ 的依赖，并通过二次曲面配对刚性对所有平行 $S_2$ 解闭合 Route~2a 第二步（Stages~57--58）；
+    \item 在特征 3 下无条件排除 $\rk(\Ver_2) = 8, \supp(c) = 9$ 的 Route~2b：在二次扩域 $K/F$ 上将 4 个点规范化为标准基，在余下 5 个点上构造正交结合坐标代数（\code{Norm5}, \code{AlgParams}），在特征 3 下消去三次不变量 $T = 0$，并显式构造三条线性无关的二次曲面 \code{qTriple} 迫使 $\rk(\Ver_2) \le 7$（Stage~59）。
+\end{enumerate}
+总体而言，Stage~4 完成了 $k = 3^{h-1} + 3$（$h \ge 3$）到一般参数 \code{Conjecture43B\_BoundaryKerVanishing}（$r = 3^{h-1} \ge 9, e = 3^{h-1} - 1 \ge 8, |X_1| = 3^h \ge 27$）的严格归约，而 Stages~49--59 独立完成了特征 3 下 $r = 3$（$\PP^3$ 9-弧）Link~2（$T_2$）向 \code{IsParallelS2} 的完整归约；从 $r = 3$ 跨越到一般 $r = 3^{h-1} \ge 9$ 仍为未闭环节。文末同时记录 $\F_{3^h}$（$h \ge 3$，Stage~48）上 $k \in \{5, q-3\}$ 的独立初等闭合。
+\end{abstract}
+
+\tableofcontents
+
+\section{引言、形式化范围与推导架构}
+
+若 $k$ 维线性码 $C \subseteq \F_q^n$ 的最小 Hamming 距离达到 Singleton 界 $n - k + 1$（等价地，其生成矩阵任意 $k$ 列线性无关，在 $\PP^{k-1}(\F_q)$ 中构成 \emph{$n$-弧}），则称 $C$ 为\emph{最大距离可分（MDS）码}。Segre~\cite{Segre1955} 的 \emph{MDS 猜想}预言：对任意奇 $q$ 与 $2 \le k \le q - 1$，恒有 $n \le q + 1$。
+
+我们的 Lean~4 仓库首先形式化了国际最前沿的文献基础（Track~2）：Segre (1955)~\cite{Segre1955}、Ball (2012)~\cite{Ball2012}（素域 $q = p$）、Ball--De~Beule (2012)~\cite{BallDeBeule2012}（$k \le 2p - 2$）与范祥（Xiang Fan, 2026）~\cite{Fan2026}（\code{LinearRangeMDS::\br linear\_range\_mds\_conjecture}），后者在奇特征 $p \ge 3$ 下对
+\[
+2 \le k \le B(p, q) := \left\lfloor \frac{(p-2)q + 6p - 10}{2p - 3} \right\rfloor
+\]
+及其对偶区间 $q + 2 - B(p, q) \le k \le q - 1$ 确立了 $n \le q + 1$。当 $p = 3$ 且 $q = 3^h$（$h \ge 3$）时，
+\[
+B(3, 3^h) = 3^{h-1} + 2,
+\]
+因此严格超越 Fan 界的第一个开放维数为
+\[
+k = B(3, 3^h) + 1 = 3^{h-1} + 3 \qquad (h \ge 3).
+\]
+
+\subsection{八步机器验证推导链}
+
+已验证管线由 Stage~4 的一般边界归约与独立完成的 $r = 3$（$\PP^3$ 9-弧）Link~2（$T_2$）归约共同构成：
+\begin{enumerate}
+    \item \textbf{一般边界见证归约（Stage~4）}：$k = 3^{h-1} + 3$（$q = 3^h, h \ge 3$）处的假设 $(q+2)$-弧产生 $\PP^r(\F_{3^h})$ 中 $|X_1|$-弧 $X_1$ 上的处处非零核元素 $x \in \ker(D_r^{(e)}(X_1))$，其中 $r = 3^{h-1} \ge 9$、$e = 3^{h-1} - 1 \ge 8$、$|X_1| = 3^h \ge 27$（例如 $q = 27$ 时为 $\PP^9(\F_{27})$ 上 27-弧的 $\ker(D_9^{(8)})$），从而将 $k = 3^{h-1} + 3$ 归约为 \code{Conjecture43B\_BoundaryKerVanishing}（第~\ref{sec:stage4} 节）。
+    \item \textbf{Link~2（$T_1$）闭合（Stages~49--51）}：特征 3 下无条件有 $\ker(D_3^{(2)}(X_0)) \subseteq S_2(X_0)$（$r = 4$ 亦然；$r = 5$ 处 $\binom{6}{2} \equiv 0 \pmod 3$ 产生尖锐障碍）（第~\ref{sec:t1} 节）。
+    \item \textbf{Veronese-2 桥、剥离 $W_{\mathrm{ext}}$ 与 Pl\"ucker $U_4^{\mathrm{univ}}$（Stages~52--54）}：$\PP^3(F)$ 中 9-弧满足 $\rk(\Ver_2) \le 7 \implies$ 三次挠曲线；剥离等价 $W_{\mathrm{ext}} \iff Q_x = 0$ 绕过 $\F_{27}$ 8-弧反例；Cauchy--Binet 证明 $\Ver_2$ 依赖恒满足 $Q_x = 0$（第~\ref{sec:ver2} 节）。
+    \item \textbf{8-弧 $S_2$ 刚性与 9-弧二分（Stages~55--56）}：$\charF(F) \ne 2$ 时，8-弧 $Y \subset \PP^3(F)$ 满足 $S_2(Y) \ne 0$ 当且仅当 $\Ver_2(Y)$ 线性相关；9-弧 $X_0$ 位于三次挠曲线上当且仅当 $\rk(\Ver_2(X_0)) = 7$，否则 $\rk(\Ver_2(X_0)) \in \{8, 9\}$（第~\ref{sec:s2-rigidity} 节）。
+    \item \textbf{9-弧 $3{,}780 \to 36$ 坍缩与 $\supp \le 8$ 排除（Stage~57）}：特征 3 下 $D_3^{(2)}$ 的全部 $36 \times 105 = 3{,}780$ 个匹配差分方程坍缩为 36 个点对方程，排除 $\rk(\Ver_2) = 8$ 下任意 $\supp(c) \le 8$ 的依赖（第~\ref{sec:stage57-58} 节）。
+    \item \textbf{二次曲面配对刚性——Route~2a 第二步（Stage~58）}：$\charF(F) \ne 2$ 时，任何满足 \code{IsParallelS2} 的 $x$ 在 $\rk(\Ver_2) = 9$ 时恒零，在 $\rk(\Ver_2) = 8$ 时必具乘积形式 $x(C) = s \prod_{y \in C} c(y)$（第~\ref{sec:stage57-58} 节）。
+    \item \textbf{5 点正交代数——Route~2b 排除（Stage~59）}：特征 3 下，$\rk(\Ver_2) = 8$ 处的处处非零（$\supp = 9$）$\Ver_2$ 依赖不可能满足 $D_3^{(2)}$ 行列式泛函方程（第~\ref{sec:stage59} 节）。
+    \item \textbf{独立 5 维闭合（Stage~48）}：通过两点平面投影与三条坐标圆锥曲线初等闭合 $q = 3^h \ge 27$ 上的 $k \in \{5, q-3\}$（第~\ref{sec:stage48} 节）。
+\end{enumerate}
+
+\begin{problem}[剩余未闭义务：$r = 3$ 第一步与一般 $r$ 跨越]\label{prob:step1}
+\begin{enumerate}
+    \item \textbf{$r = 3$ Link~2（$T_2$）Route~2a 第一步}：对 $\PP^3(F)$（$\charF(F) = 3$）中任意满足 $\rk(\Ver_2(X_0)) \ge 8$ 的 9-弧 $X_0$，证明每个 $x \in S_2(X_0) \cap \ker(D_3^{(2)}(X_0))$ 均满足 \code{IsParallelS2}（定义~\ref{def:parallel-s2}）。
+    \item \textbf{从 $r = 3$ 到一般 $r = 3^{h-1}$ 的跨越}：将一般 Stage~4 参数 $(r, e, |X_1|) = (3^{h-1}, 3^{h-1}-1, 3^h)$ 下的 Link~2（绕过 $r = 5$ 处 $\binom{6}{2} \equiv 0 \pmod 3$ 障碍的一般 $r$ $T_1$ 与 $T_2$）闭合，或建立从一般 $r = 3^{h-1}$ 降维至 $(r=3, e=2)$ 的桥梁。
+\end{enumerate}
+\end{problem}
+
+\section{外积提升算子与边界见证（Stage~4）}\label{sec:stage4}
+
+设 $F$ 为域，$r \ge 2$，$X_0$ 为有限指标集且配向量映射 $v : X_0 \to F^{r+1}$。称 $v$ 为 \emph{$X_0$ 上的弧}（\code{IsArcOn X\_0 v}），若 $X_0$ 的任意 $(r+1)$-子集映射到 $F^{r+1}$ 中的线性无关族。对每个 $r$-子集 $C \subseteq X_0$，取在 $\{v_c : c \in C\}$ 上消失的非零线性泛函 $\alpha_C \in (F^{r+1})^*$（在行列式规范化下，$\alpha_C(\xi) = \pm \det(v_{c_0}, \dots, v_{c_{r-1}}, \xi)$）。
+
+\begin{definition}[呈示匹配与匹配差分]\label{def:matching-diff}
+\emph{呈示 $t$-匹配} $P : \operatorname{Fin} t \to X \times X$（\code{IsPresentedMatching P}）是由 $t$ 个两两不交有序对 $(a_i, b_i)$（$a_i \ne b_i$）构成的序列，其支撑集为 $\operatorname{supp}(P) = \bigcup_{i=0}^{t-1} \{a_i, b_i\}$。对取值于加法交换群 $H$ 的函数 $f : \mathcal{P}(X) \to H$，定义其\emph{匹配差分}为
+\[
+\operatorname{matchingDiff}(P, f) := \sum_{\varepsilon \in \{0,1\}^t} (-1)^{|\varepsilon|}\, f\big(\operatorname{transversal}(P, \varepsilon)\big),
+\]
+其中 $\operatorname{transversal}(P, \varepsilon) := \{ (P_i)_{\varepsilon_i} : i \in \operatorname{Fin} t \}$。
+\end{definition}
+
+外积提升边界核条件 $x \in \ker(D_r^{(e)}(X_0))$ 要求对任意 $e$-子集 $U \subseteq X_0$ 及任意支撑在 $X_0 \setminus U$ 中的呈示 $r$-匹配 $P$，均有
+\begin{equation}\label{eq:ker-Dre}
+\operatorname{matchingDiff}\!\left(P,\; C \longmapsto x(C) \prod_{u \in U} \alpha_C(v_u)\right) = 0.
+\end{equation}
+
+\begin{definition}[星张量系统 $S_d(X_0)$（\code{Stage4StarTensorReduction::\br StarTensorSystem}）]\label{def:star-tensor}
+对 $d \ge 1$，若函数 $x : \binom{X_0}{r} \to F$ 对任意 $(r-1)$-子集 $A \subseteq X_0$ 及任意 $d$ 元组 $\xi_1, \dots, \xi_d \in F^{r+1}$ 满足
+\begin{equation}\label{eq:star-tensor}
+\sum_{w \in X_0 \setminus A} x(A \cup \{w\}) \prod_{m=1}^{d} \alpha_{A \cup \{w\}}(\xi_m) = 0,
+\end{equation}
+则称 $x$ 满足 \code{StarTensorSystem}（$d, X_0, \alpha, x$），记作 $x \in S_d(X_0)$。
+\end{definition}
+
+\code{Stage4\br StarTensor\br Reduction::\br star\_tensor\_zero\_leakage\_projection}（适用于所有域、所有 $r \ge 2, d \ge 1$）证明了一条关键结构性质：从任意点 $p \in X_0$ 投影将 $x \in S_d(X_0)$ 无泄漏地映至 $y_p(C') := x(C' \cup \{p\}) \in S_d(\pi_p(X_0 \setminus \{p\}))$。
+
+\begin{proposition}[Stage~4 边界归约（\code{Stage4FanBoundary}）]\label{prop:stage4}
+设 $q = 3^h$（$h \ge 3$）且 $k = B(3, 3^h) + 1 = 3^{h-1} + 3$。
+\begin{enumerate}
+    \item （\code{char3\_B\_plus\_one\_exact\_gap\_one}）参数满足 $2p - 1 \le k$、$2k \le q + 3$ 及精确间隙 1 恒等式 $k - p = (q + 5 - 2k)(p - 2) + 1$。
+    \item （\code{extension\_obstruction\_boundary\_ker\_witness}）若存在 $k$ 维 MDS 码 $C \subseteq \F_q^{q+2}$，则存在大小为 $2(k-p) + (q+5-2k) + (p-2)$ 的集合 $X_1$、弧 $w : X_1 \to \F_q^{k-p+1}$、超平面泛函 $\alpha_B$ 以及满足~\eqref{eq:ker-Dre} 的处处非零函数 $x : \binom{X_1}{k-p} \to \F_q^\times$。
+    \item （\code{mds\_conjecture\_char3\_B\_plus\_one\_from\_43B}）由此，\code{Conjecture43B\_BoundaryKerVanishing}（此类边界见证不存在）直接蕴含 $\F_{3^h}$（$h \ge 3$）上所有 $k$ 维 MDS 码满足 $n \le q + 1$。
+\end{enumerate}
+\end{proposition}
+
+\paragraph{命题~\ref{prop:stage4}(3) 的 Lean 证明步骤。}
+反设 $n \ge q + 2$，取大小为 $q + 2$ 的子集 $S \subseteq \iota$，通过 \code{isMDS\_puncture} 与 \code{PermSlices.\br WeightedFermatBounds.\br restrictLM} 将 $C$ 穿孔为长 $q + 2$ 的 $k$ 维 MDS 码 $C_S$，随后由 \code{extension\_obstruction\_boundary\_ker\_witness} 构造出与 \code{Conjecture43B\_BoundaryKerVanishing} 矛盾的边界核见证。
+
+
+\subsection{完整 Stage~4 边界架构：剥离、星张量提升、Cremona--Castelnuovo 与 $T_2$ 刚性}
+
+五个核心 Stage~4 支撑模块（\code{Stage4\br Peeling\br And\br Duality}、\code{Stage4\br Star\br Tensor\br Reduction}、\code{Stage4\br Castelnuovo\br Gluing}、\code{Stage4\br Cremona\br Castelnuovo} 与 \code{Stage4T2Rigidity}，共 3,834 行、64 条公开定理）构建了从 $\ker(D_r^{(e)})$ 到有理正规曲线的完整归约管线：
+\begin{enumerate}
+    \item \textbf{剥离与上边缘对偶（\code{Stage4\br Peeling\br And\br Duality}）}：对大小为 $e-1$ 的子集 $P \subseteq X_0$，剥离核 \code{peeledKernel} 将 $\ker(D_r^{(e)}(X_0))$ 映入 $\ker(D_r^{(1)}(X_0 \setminus P))$（\code{peeling\_Dr\_e\_to\_Dr\_1}）并满足跨子集相容性（\code{peeling\_cross\_subset\_compatibility}）。在弧 $Y$ 上，$\ker(D_r^{(1)}(Y))$ 精确等于对偶码零化子（\code{theorem\_A\_ker\_Dr\_1\_iff\_dual\_code\_annihilator}）；特征 3 下上边缘和在任意 $(r+2)$-子集上消失（\code{char3\_coboundary\_sum\_over\_r\_plus\_two\_eq\_zero}），直接驱动 \code{char3\_G3\_implies\_W\_exterior\_system}。
+    \item \textbf{星张量投影与剥离提升（\code{Stage4\br Star\br Tensor\br Reduction}）}：除零泄漏投影（\code{star\_tensor\_zero\_leakage\_projection}）与子集限制（\code{star\_tensor\_zero\_leakage\_on\_subset}）外，剥离 $S_1$ 经对称多重线性张成自动提升至任意阶 $S_e$（\code{sym\_multilinear\_vanish\_of\_pair\_span}, \code{peeling\_S1\_lifts\_to\_Se}），单点消失则给出干净的降维投影（\code{point\_vanishing\_projection\_to\_lower\_dim}）。
+    \item \textbf{Castelnuovo 有理正规曲线粘合（\code{Stage4\br Castelnuovo\br Gluing}）}：在 $\PP^r(F)$ 中任意两条过弧上 $r+3$ 个公共点的有理正规曲线必然重合（\code{castelnuovo\_rnc\_unique\_on\_r\_plus\_3}）；局部 RNC 刚性据此粘合为全局 RNC（\code{global\_rnc\_gluing\_from\_nonzero\_local\_rigidity}），立得 $|X_0| \le |F| + 1$（\code{arc\_card\_le\_q\_plus\_one\_from\_link2\_nonzero}）。
+    \item \textbf{无坐标 Cremona--Castelnuovo 刻画（\code{Stage4\br Cremona\br Castelnuovo}）}：在单形规范化下（\code{exists\_simplex\_normalization\_of\_isArc}），弧位于 RNC 上等价于经标准 Cremona 对合 \code{cremonaInv} 后共线（\code{onRNC\_implies\_cremona\_collinear}, \code{cremona\_castelnuovo\_simplex\_equiv}, \code{cremona\_castelnuovo\_coord\_free}）。
+    \item \textbf{局部到全局 RNC 与平面 $T_2$ 刚性（\code{Stage4T2Rigidity}）}：若弧 $S \subset \PP^r(F)$ 的每个 $(r+4)$-子集均位于 RNC 上，则整个 $S$ 位于 RNC 上（\code{local\_rnc\_implies\_global\_rnc}）且 $|S| \le |F| + 1$（\code{local\_rnc\_implies\_mds\_bound}）。在 $\PP^2(F)$（$\charF(F) \ne 2$）中，6-弧上存在非零 $S_2$ 解即迫使其落于圆锥曲线上（\code{char\_ne\_two\_S2\_P2\_six\_implies\_onRNCOn}），从而直接闭合平面 MDS 界（\code{char\_ne\_two\_local\_S2\_P2\_implies\_mds\_bound}）。
+\end{enumerate}
+
+\section{\texorpdfstring{$r = 3, 4$ 的 Link~2（$T_1$）闭合与 $r = 5$ 尖锐障碍（Stages~49--51）}{r = 3, 4 的 Link 2 (T1) 闭合与 r = 5 尖锐障碍 (Stages 49-51)}}\label{sec:t1}
+
+为从外积提升核~\eqref{eq:ker-Dre} 过渡到星张量系统~\eqref{eq:star-tensor}，Stage~49 在 $(2r+2)$-弧 $Y \subset \PP^r(F)$ 上引入对偶线性型：
+\[
+\operatorname{starForm}_Y(x, T)(z) := \sum_{\substack{C \in \binom{Y}{r} \\ T \subseteq C}} x(C)\,\alpha_C(z),
+\qquad
+\operatorname{disjForm}_Y(x, B)(z) := \sum_{C \in \binom{Y \setminus B}{r}} x(C)\,\alpha_C(z).
+\]
+由 \code{starTensorSystem\_one\_iff\_starForm\_zero}，$x \in S_1(Y)$ 等价于对所有 $A \in \binom{Y}{r-1}$ 有 $\operatorname{starForm}_Y(x, A) = 0$。
+
+\subsection{第一步：特征 3 下 $r = 3$ 的 $T_1$ 闭合（Stage~49）}
+
+$\ker(D_3^{(2)}(X_0)) \subseteq S_2(X_0)$ 的证明经由四条机器验证引理完成：
+\begin{enumerate}
+    \item \textbf{Kneser 平方分次恒等式}（\code{kneser\_square\_grade\_identity}）：在 $(2r+2)$-集 $Y$ 的互补 $r$-子集间建立 $\operatorname{disjForm}$ 与 $\operatorname{starForm}$ 的关系。
+    \item \textbf{三重容斥公式}（\code{disjForm\_triple\_inclusion\_exclusion}）：在 $|Y| = 8$（$r = 3$）上将 $\operatorname{disjForm}_Y(x, \{a,b,c\})$ 按 $\{a,b,c\}$ 各子集的星型展开。
+    \item \textbf{特征 3 匹配核常和引理}（\code{char3\_matching\_kernel\_powersetCard3\_const\_sum}）：在 $\charF(F) = 3$ 下，若 $f : \binom{Z}{3} \to F$（$|Z| \ge 6$）被所有 3-匹配差分零化，则其不交和满足 $W$-外积系统所需的零化条件。
+    \item \textbf{仿射 $W$-系统 $\implies S_1$ 与剥离提升}：结合 \code{W\_exterior\_system\_implies\_S1\_and\_neg\_lambda\_dim3} 与剥离即得：
+\end{enumerate}
+
+\begin{theorem}[Stage~49：$r = 3$ 处的无条件 $T_1$ 闭合]\label{thm:stage49}
+对任意满足 $\charF(F) = 3$ 的域 $F$：
+\begin{enumerate}
+    \item （\code{char3\_ker\_D3\_1\_implies\_S1}）在 $\PP^3(F)$ 中 8-弧 $Y$ 上，任意 $z \in \ker(D_3^{(1)}(Y))$ 必属于 $S_1(Y)$。
+    \item （\code{char3\_ker\_D3\_2\_implies\_S2}）在 $\PP^3(F)$ 中 9-弧 $X_0$ 上，任意 $x \in \ker(D_3^{(2)}(X_0))$ 必属于 $S_2(X_0)$。
+\end{enumerate}
+\end{theorem}
+
+\subsection{第二步：一般 $r$ 归约、$r = 4$ 闭合与 $r = 5$ 尖锐障碍（Stages~50--51）}
+
+Stage~50 将容斥与匹配核零化推广到任意 $r \ge 2$：
+\begin{itemize}
+    \item （\code{matchingDiff\_disjSum\_eq\_zero}, \code{char3\_ker\_Dr\_1\_implies\_starForm\_matching\_kernel}）在 $\charF(F) = 3$ 下，$(2r+2)$-弧上任意 $x \in \ker(D_r^{(1)}(Y))$ 满足 $K \mapsto \operatorname{starForm}_Y(x, K)$ 落入 $(r-1)$-匹配核。
+    \item （\code{abstract\_SK\_vanishing\_dim4}）在 $r = 4$（$|Y| = 10$）处，只要 $(5 : F) \ne 0$，被 3-匹配差分零化的抽象星族 $S$ 必恒零。因 $5 \equiv 2 \ne 0 \pmod 3$，特征 3 下 $r = 4$ 的全部 $e \ge 1$ 均无条件闭合（\code{char3\_ker\_D4\_1\_implies\_S1}, \code{char3\_ker\_D4\_e\_implies\_Se}）。
+\end{itemize}
+
+Stage~51 刻画一般 $r$ 的精确特征阈值：
+\begin{theorem}[Stage~51：抽象消失的特征阈值]\label{thm:stage51}
+设 $F$ 为任意域：
+\begin{enumerate}
+    \item （\code{abstract\_SK\_vanishing\_dim3\_all\_char}）在 $r = 3$（$|Y| = 8$）处，抽象 $S_K$-消失在\emph{所有}特征下成立。
+    \item （\code{abstract\_T2\_vanishing}）对 $r \ge 3$ 的 $(r+3)$-弧 $W \subset \PP^r(F)$，只要 $((r+1)r : F) \ne 0$，抽象 $T_2$-消失成立。
+    \item （\code{abstract\_SK\_vanishing\_dim5}）在 $r = 5$（$|Y| = 12$）处，只要 $(30 : F) \ne 0$（即 $\charF(F) \notin \{2, 3, 5\}$），抽象 $S_K$-消失成立。
+\end{enumerate}
+\end{theorem}
+
+\begin{counterexample}[\code{OBS\_R5\_CHAR3\_BINOM62}]\label{ce:r5}
+特征 3 下 $r = 5$ 处因 $\binom{6}{2} = 15 \equiv 0 \pmod 3$，$\PP^5(\F_{27})$ 中 8-弧上的解耦抽象 $T_2$ 系统具有 2 维核。因此特征 3 下闭合 $r = 5$ 不能仅靠 8-子集上的解耦 $T_2$。
+\end{counterexample}
+
+\section{\texorpdfstring{Veronese-2 几何、剥离桥 $W_{\mathrm{ext}} \iff Q_x = 0$、Cauchy--Binet 与 Pl\"ucker $U_4^{\mathrm{univ}}$（Stages~52--54）}{Veronese-2 几何、剥离桥 Wext <=> Qx = 0、Cauchy-Binet 与 Plucker U4 (Stages 52-54)}}\label{sec:ver2}
+
+在 $\PP^3(F)$ 中，记 $\code{SymPair4} = \{(i,j) \in \operatorname{Fin} 4 \times \operatorname{Fin} 4 : i \le j\}$（$|\code{SymPair4}| = 10$）。对 $u \in F^4$，定义 Veronese-2 向量 $\operatorname{ver2Vec}(u)_{(i,j)} := u_i u_j$、张成空间 $\operatorname{ver2Span}(S, v) \subseteq F^{10}$，以及谓词 \code{HasVer2Dep Y v}（存在非平凡线性依赖 $\sum_{y \in Y} c_y \operatorname{ver2Vec}(v_y) = 0$）。
+
+\subsection{第一步：三次挠曲线刻画（Stage~52）}
+
+\begin{theorem}[Stage~52：Veronese-2 秩 $\le 7 \implies$ 三次挠曲线]\label{thm:stage52}
+设 $X_0$ 为任意域 $F$ 上 $\PP^3(F)$ 中的 9-弧：
+\begin{enumerate}
+    \item （\code{ver2\_dep\_of\_all\_8subsets\_implies\_rank\_le\_7}）若每个 8-子集 $X_0 \setminus \{p\}$ 均满足 \code{HasVer2Dep}，则 $\rk(\Ver_2(X_0)) \le 7$。
+    \item （\code{ver2\_rank\_le\_7\_on\_9arc\_implies\_onRNCOn\_P3}）若 $\rk(\Ver_2(X_0)) \le 7$，则 $X_0$ 位于有理正规三次挠曲线上（\code{OnRNCOn X\_0 v}）。
+    \item （\code{ver2\_dep\_implies\_S2\_solution\_P3}）反之，任意 Veronese-2 依赖 $c$ 显式给出 $S_2$-解 $x_c(C) = \prod_{y \in C} c_y$。
+\end{enumerate}
+\end{theorem}
+
+\subsection{第二步：反例 \code{CE\_CHAR3\_8ARC\_TANGENT} 与剥离桥 $W_{\mathrm{ext}} \iff Q_x = 0$（Stage~53）}
+
+将 9-弧上的 $x \in \ker(D_3^{(2)}(X_0))$ 剥离到 8-弧 $Y = X_0 \setminus \{p\}$ 得 $z_p(C) := x(C)\,\alpha_C(v_p) \in \ker(D_3^{(1)}(Y))$，并满足无单点消失性质（\code{char3\_ker\_D3\_2\_peeled\_no\_point\_vanishing}）。然而仅靠该条件不足以迫使 \code{HasVer2Dep Y v}：
+
+\begin{counterexample}[\code{CE\_CHAR3\_8ARC\_TANGENT}]\label{ce:8arc}
+在 $\F_{27}$（$\charF = 3$）上，将三次挠曲线上 7 个点与一个切点并置可得 8-弧 $Y \subset \PP^3(\F_{27})$，满足 $\rk(\Ver_2(Y)) = 8$（无 $\Ver_2$ 依赖）且 $\dim \ker(D_3^{(1)}(Y)) = 2$ 满足无单点消失；关键在于 $\ker(D_3^{(1)}(Y)) \cap W_{\mathrm{ext}}(Y) = 0$。
+\end{counterexample}
+
+为保留朴素 $9 \to 8$ 剥离丢失的约束，Stage~53 定义：
+\begin{align*}
+\code{WextSystem}(Y, \alpha, v, z) &: \quad \forall B \in \textstyle\binom{Y}{3},\ \forall u \in B,\quad \displaystyle\sum_{C \in \binom{Y \setminus B}{3}} z(C)\,\alpha_C(v_u) = 0, \\
+\ell_z(u) &:= \sum_{C \in \binom{Y}{3}} z(C)\,\alpha_C(u) \qquad (\code{totalLinearForm}), \\
+Q_x(u, w) &:= \sum_{C \in \binom{X_0}{3}} x(C)\,\alpha_C(u)\,\alpha_C(w) \qquad (\code{totalQuadForm}).
+\end{align*}
+
+\begin{theorem}[Stage~53：$W_{\mathrm{ext}}$ 与 $Q_x = 0$ 的精确等价]\label{thm:stage53}
+\begin{enumerate}
+    \item （\code{starTensor1\_Wext\_iff\_totalLinearForm\_eq\_zero}）若 $\charF(F) \ne 2$，$|Y| \ge 4$ 且 $z \in S_1(Y)$，则 $\code{WextSystem}(Y, \alpha, v, z) \iff \ell_z = 0$。
+    \item （\code{char\_ne\_three\_starTensor2\_implies\_totalQuadForm\_eq\_zero}）若 $\charF(F) \ne 3$，任意 $x \in S_2(X_0)$ 自动满足 $Q_x = 0$。
+    \item （\code{char3\_ker\_D3\_2\_peeled\_Wext\_iff\_totalQuadForm\_eq\_zero}）若 $\charF(F) = 3$ 且 $x \in \ker(D_3^{(2)}(X_0))$，则全部 9 个剥离切片 $z_p$ 满足 $\code{WextSystem}(X_0 \setminus \{p\})$ 当且仅当 $Q_x = 0$。
+\end{enumerate}
+\end{theorem}
+
+\subsection{第三步：$3 \times 3$ Cauchy--Binet 与普适 Pl\"ucker 子空间 $U_4^{\mathrm{univ}}$（Stage~54）}
+
+Stage~54 建立两条任意特征下成立的引擎：
+\begin{enumerate}
+    \item \textbf{$3 \times 3$ Cauchy--Binet}（\code{cauchy\_binet\_3x3}）：
+    \[
+    \det\!\left(\sum_{y \in X_0} c_y A_{a,y} B_{b,y}\right)_{a,b \in \operatorname{Fin} 3} = \sum_{C \in \binom{X_0}{3}} \left(\prod_{y \in C} c_y\right) \det(A_C)\,\det(B_C).
+    \]
+    由此（\code{ver2\_dep\_implies\_totalQuadForm\_eq\_zero\_P3}），任何 $\Ver_2$ 依赖 $c$ 在\emph{一切}特征（含特征 3）下均自动给出 $Q_{x_c} = 0$。
+    \item \textbf{普适 Pl\"ucker 子空间 $U_4^{\mathrm{univ}}$}：由 5 项 Grassmann--Pl\"ucker 恒等式（\code{plucker\_five\_term\_identity}），8-弧上每个删点 $p \in Y$ 生成 \code{U4Gen Y v p} $\in S_1(Y) \cap W_{\mathrm{ext}}(Y)$；这 8 个生成元满足 4 维行空间关系（\code{U4Gen\_rowspace\_relation}），故其张成空间 $U_4^{\mathrm{univ}}(Y)$ 精确为 4 维（\code{U4Univ\_finrank\_eq\_four}）。
+\end{enumerate}
+
+\section{\texorpdfstring{匹配坍缩、8-弧 $S_2$ 刚性与 9-弧二分（Stages~55--56）}{匹配坍缩、8-弧 S2 刚性与 9-弧二分 (Stages 55-56)}}\label{sec:s2-rigidity}
+
+\subsection{第一步：特征 3 下 7-集上的匹配坍缩（Stage~55）}
+
+\begin{lemma}[Stage~55：105-匹配符号坍缩（\code{char3\_matchingDiff\_eq\_pm\_of\_zero\_pairSum}）]\label{lem:char3-105}
+设 $\charF(F) = 3$，$|S| = 7$，且 $f : \binom{S}{3} \to F$ 满足零点对和条件 $\sum_{C \in \binom{S}{3},\, A \subseteq C} f(C) = 0$（$\forall A \in \binom{S}{2}$）。则对支撑在 $S$ 中的任意两个呈示 3-匹配 $P, Q$，有
+\[
+\operatorname{matchingDiff}(P, f) = \pm \operatorname{matchingDiff}(Q, f).
+\]
+\end{lemma}
+
+对 8-弧 $Y \subset \PP^3(F)$ 的 8 个 7-子集应用引理~\ref{lem:char3-105}，即可将 $S_1(Y)$ 上 $D_3^{(1)}(Y)$ 的全部 $8 \times 105 = 840$ 个匹配差分方程坍缩为 8 个按点索引的标量方程（\code{char3\_S1\_D31\_collapse\_to\_eight\_scalars}）。
+
+\subsection{第二步：任意特征（$\charF \ne 2$）7-弧 $\PP^2$ 与 8-弧 $\PP^3$ 的 $S_2$-刚性（Stages~55--56）}
+
+在 $\charF(F) \ne 2$ 下，8-弧 $S_2$-刚性分三步精确完成：
+\begin{enumerate}
+    \item \textbf{$\PP^2$ 中的单形 $5 \times 5$ 因式分解}（\code{simplex\_M5\_det\_eq\_prod\_ver2\_minors}）：7-弧 $S_2$ 消元矩阵的 $5 \times 5$ 行列式恒等于四个 Veronese-2 子式之积，从而对非圆锥 7-弧证明 $S_2(P) = \Span\{x_c : c \in \ker(\Ver_2(P))\}$（\code{char\_ne\_two\_S2\_P2\_seven\_eq\_span\_ver2}）。
+    \item \textbf{$\PP^3$ 中的二次曲面笔锥顶界}（\code{quadric\_pencil\_at\_most\_two\_cone\_vertices\_on\_8arc}）：在无 $\Ver_2$ 依赖的 8-弧 $Y \subset \PP^3(F)$ 上，至多有 2 个点将 $Y \setminus \{p\}$ 投影到圆锥曲线上。
+    \item \textbf{零泄漏投影提升}（\code{char\_ne\_two\_S2\_P3\_eight\_implies\_ver2\_dep}）：从其余至少 6 个非圆锥顶点投影即得 $y_p = 0$，迫使 $x = 0$。
+\end{enumerate}
+
+Stage~56 将其与 Track~1 的 Gale 自对偶理论融合：
+\begin{theorem}[Stage~56：8-弧等价链与 9-弧 Veronese 二分]\label{thm:stage56}
+\begin{enumerate}
+    \item （\code{char\_ne\_two\_8arc\_S2\_tfae}）在 $\charF(F) \ne 2$ 下，对 8-弧 $Y \subset \PP^3(F)$，以下等价：(i) $S_2(Y) \ne 0$；(ii) $\code{HasVer2Dep}(Y, v)$；(iii) $\dim \ker(\Ver_2(Y)) = 1$；(iv) 存在处处非零 $\Ver_2$ 依赖（单形形式下等价于 Gale 自对偶）。且任意 $x \in S_2(Y)$ 自动满足 $Q_x = 0$。
+    \item （\code{nine\_arc\_onRNCOn\_iff\_ver2Span\_finrank\_eq\_seven}, \code{nine\_arc\_not\_onRNCOn\_ver2Span\_dichotomy}）在\emph{任意}域 $F$ 上，9-弧 $X_0 \subset \PP^3(F)$ 满足 \code{OnRNCOn} 当且仅当 $\rk(\Ver_2(X_0)) = 7$（即 $\dim \ker(\Ver_2) = 2$）；否则 $\rk(\Ver_2(X_0)) \in \{8, 9\}$。
+\end{enumerate}
+\end{theorem}
+
+\begin{counterexample}[\code{CE\_9ARC\_ELLIPTIC\_QUARTIC\_S2}]\label{ce:9arc}
+在任意 $\charF \ne 2$ 域（已于 $\F_{27}, \F_{101}$ 验证）上，椭圆四次曲线 $Q_1 \cap Q_2$ 上的 9-弧满足 $\rk(\Ver_2) = 8$、$\dim S_2(X_0) = 1$（由 $x_c$ 张成），但 $\ker(D_3^{(2)}(X_0)) = 0$。因此仅凭 $S_2$ 无法排除 $\rk(\Ver_2) = 8$，必须引入 $D_3^{(2)}$ 匹配方程。
+\end{counterexample}
+
+\section{\texorpdfstring{9-弧 $3{,}780 \to 36$ 坍缩与二次曲面配对刚性（Stages~57--58）}{9-弧 3,780 到 36 坍缩与二次曲面配对刚性 (Stages 57-58)}}\label{sec:stage57-58}
+
+\subsection{第一步：$3{,}780 \to 36$ 坍缩与 $\supp(c) \le 8$ 排除（Stage~57）}
+
+对 9-弧上任意 $x \in S_2(X_0)$ 与 2-子集 $U \subseteq X_0$，$f_U(C) := x(C) \prod_{u \in U} \alpha_C(v_u)$ 在 7-集 $X_0 \setminus U$ 上满足零点对和条件（\code{starTensor2\_pair\_prod\_zero\_pairSum}）。结合引理~\ref{lem:char3-105} 即得：
+
+\begin{theorem}[Stage~57：点对标量坍缩与小支撑排除]\label{thm:stage57}
+设 $\charF(F) = 3$ 且 $X_0 \subset \PP^3(F)$ 为 9-弧：
+\begin{enumerate}
+    \item （\code{char3\_9arc\_S2\_D32\_collapse\_to\_36\_pairs}）对 $x \in S_2(X_0)$，$D_3^{(2)}(X_0)$ 的全部 $36 \times 105 = 3{,}780$ 个方程成立当且仅当每个点对 $U \in \binom{X_0}{2}$（共 36 个）上任取一个呈示 3-匹配为零。
+    \item （\code{char3\_9arc\_rho8\_supp\_le\_8\_excluded}）若 $\rk(\Ver_2(X_0)) = 8$ 且非零依赖 $c$ 满足 $|\supp(c)| \le 8$，则秩 1 解 $x_c(C) = \prod_{y \in C} c_y$ \emph{不属于} $\ker(D_3^{(2)}(X_0))$。
+\end{enumerate}
+\end{theorem}
+
+\subsection{第二步：\code{IsParallelS2} 与二次曲面配对刚性——Route~2a 第二步（Stage~58）}
+
+\begin{definition}[平行 $S_2$（\code{Stage58::\br IsParallelS2}）]\label{def:parallel-s2}
+设 $X_0 \subset \PP^3(F)$ 为 9-弧，$x : \binom{X_0}{3} \to F$。若对任意相异点对 $a, b \in X_0$ 及任意满足 $\ell(v_a) = \ell(v_b) = 0$ 的线性泛函 $\ell \in (F^4)^*$，均有
+\begin{equation}\label{eq:parallel-s2}
+\sum_{w \in X_0 \setminus \{a, b\}} x(\{a, b, w\})\,\ell(v_w)\,v_w = 0 \quad \text{于 } F^4,
+\end{equation}
+则称 $x$ 满足 \code{IsParallelS2 X\_0 v x}。
+\end{definition}
+
+Stage~58 在 $\charF(F) \ne 2$ 下经四步无条件闭合 Route~2a 第二步：
+\begin{enumerate}
+    \item \textbf{对称 2-张量局域化}（\code{parallelS2\_implies\_B\_in\_sym2\_pair}）：式~\eqref{eq:parallel-s2} 迫使对称 2-张量 $B_{a,b} := \sum_{w \ne a,b} x(\{a,b,w\})\,v_w \otimes v_w$ 落入 $\Sym^2(\Span(v_a, v_b))$，即形如 $\alpha\, v_a \otimes v_a + \beta\,(v_a \otimes v_b + v_b \otimes v_a) + \gamma\, v_b \otimes v_b$。
+    \item \textbf{二次曲面配对消去 $\beta$}（\code{parallelS2\_\br quadric\_\br pairing\_\br ver2Dep}）：取在 $X_0$ 上消失且对 $(a,b)$ 非迷向（$v_a^\top M v_b \ne 0$）的对称阵 $M$，与 $B_{a,b}$ 配对得 $0 = 2\beta\,(v_a^\top M v_b)$。因 $\charF(F) \ne 2$ 故 $\beta = 0$，从而直接导出一条 $\Ver_2$ 线性依赖。
+    \item \textbf{非迷向消失二次曲面的存在性}：由 \code{finrank\_ker\_quadEvalMap}，$\rk = 9$ 时唯一非零二次曲面不能在三元组全部三对上迷向；$\rk = 8$ 时二次曲面笔在每个顶点处均含非极二次曲面（\code{rk8\_exists\_nonpolar\_quadric\_at}）。
+    \item \textbf{Route~2a 第二步闭合}：综合上述三步即得：
+\end{enumerate}
+
+\begin{theorem}[Stage~58：Route~2a 第二步闭合]\label{thm:stage58}
+设 $\charF(F) \ne 2$，$X_0 \subset \PP^3(F)$ 为 9-弧，且满足 \code{IsParallelS2 X\_0 v x}：
+\begin{enumerate}
+    \item （\code{char\_ne\_two\_9arc\_rk9\_parallelS2\_eq\_zero}）若 $\rk(\Ver_2(X_0)) = 9$，则 $x \equiv 0$。
+    \item （\code{char\_ne\_two\_9arc\_rk8\_parallelS2\_eq\_span\_ver2}）若 $\rk(\Ver_2(X_0)) = 8$，则存在非零 $\Ver_2$ 依赖 $c$ 与标量 $s \in F$ 使 $x(C) = s \prod_{y \in C} c(y)$。
+\end{enumerate}
+\end{theorem}
+
+\section{通过 5 点正交代数无条件排除 $\supp = 9$ 的 Route~2b（Stage~59）}\label{sec:stage59}
+
+结合定理~\ref{thm:stage57} 与~\ref{thm:stage58}，为彻底排除 $\rk(\Ver_2(X_0)) = 8$，仅需排除 $\PP^3(F)$（$\charF(F) = 3$）中 9-弧上的\emph{处处非零}（$\supp(c) = 9$）$\Ver_2$ 依赖 $c$。Stage~59（\code{Stage59\br Char3NineArc\br Route2b\br Exclusion}，2,779 行、76 个公开声明）以五步精确代数推导无条件完成排除：
+
+\begin{theorem}[Stage~59：无条件 Route~2b 排除（\code{char3\_dim3\_9arc\_rk8\_supp9\_R2b\_det\br Functional}）]\label{thm:stage59}
+设 $\charF(F) = 3$，$X_0 \subset \PP^3(F)$ 为满足 $\rk(\Ver_2(X_0)) = 8$ 的 9-弧，$\alpha_C = \pm \code{detFunctional}(v, C)$。则\emph{不存在}处处非零的 $\Ver_2$ 依赖 $c : X_0 \to F^\times$ 使其乘积解 $x_c(C) = \prod_{y \in C} c(y)$ 满足 $D_3^{(2)}(X_0)$ 匹配差分方程。
+\end{theorem}
+
+\paragraph{Lean~4 中的五步精确推导。}
+\begin{enumerate}
+    \item \textbf{二次扩域与 4-基 / 5-点规范化（\code{Norm5}）}：将 $X_0$ 分为 $\{e_0, e_1, e_2, e_3\} \sqcup \{q_0, \dots, q_4\}$，在含 $\sqrt{-c(e_m)/c(e_0)}$ 的有限扩域 $K/F$ 上经 $\GL_4(K)$ 与顶点缩放将 $e_0,\dots,e_3$ 化为标准基（权重 $-1$），余下 5 点 $p_0,\dots,p_4 \in (K^\times)^4$ 配权重 $d_0,\dots,d_4 \in K^\times$ 满足 $\sum_k d_k p_{k,m} = 0$、$\sum_k d_k p_{k,m} p_{k,n} = \delta_{mn}$ 与 $\gamma := \sum_k d_k \ne 0$。将 $D_3^{(2)}$ 作用在 3-匹配 $((e_0,e_1),(e_2,e_3),(q_a,q_b))$ 上导出 $(01|23)$ 配对恒等式 $d_a \Psi(p_a; p_i, p_j) = d_b \Psi(p_b; p_i, p_j)$（\code{psiForm}），打包为 \code{Norm5 K}。
+    \item \textbf{5 维正交坐标代数（\code{Norm5.toAlgParams}）}：令 $B := [1 \mid p]$，则 $B^\top \operatorname{diag}(d) B = \operatorname{diag}(\gamma, 1, 1, 1, 1)$ 且显式可逆。将列逐点乘积按 $B$ 展开得结构常数 $(X_{ij}, T_m, S_m, g)$（其中 $T_d = \sum_k d_k p_{k,a} p_{k,b} p_{k,c}$）；结合律给出 \code{hAssoc}，配对恒等式经矩张量 \code{Rmat} 给出 \code{hPP1}，构成 \code{AlgParams K}。
+    \item \textbf{特征 3 代数消杀（\code{AlgParams.t\_eq\_zero}）}：仅凭 $\charF(K) = 3$、$g \ne 0$、\code{hAssoc} 与 \code{hPP1}，经六步多项式消元迫使 $T_u = 0$（$\forall u \in \operatorname{Fin} 4$，\code{Norm5.t\_eq\_zero}）。
+    \item \textbf{双线性坍缩与循环恒等式}：代入 $T = 0$ 得 $p_{k,r} p_{k,s} = X_{rs} p_{k,r} + X_{sr} p_{k,s}$（$X_{rs} \ne 0$）以及循环三重恒等式 $X_{ab} X_{bc} X_{ca} + X_{ac} X_{cb} X_{ba} = 0$。
+    \item \textbf{三条线性无关二次曲面（\code{qTriple}）与秩矛盾}：对 $(a,b,c) \in \{(0,1,2), (0,1,3), (0,2,3)\}$ 定义
+    \[
+    Q_{abc}(x_0, x_1, x_2, x_3) := X_{ac} X_{bc}\, x_a x_b - X_{ab} X_{bc}\, x_a x_c - X_{ac} X_{ba}\, x_b x_c.
+    \]
+    三者均在 4 个标准基与 5 个点 $p_k$ 上消失且在 $(\Sym^2(K^4))^*$ 中线性无关（\code{qTriples\_linearIndependent}），故 $\rk_F(\Ver_2(X_0)) \le \rk_K(\Ver_2(X_0)) \le 10 - 3 = 7$，与 $\rk_F(\Ver_2(X_0)) = 8$ 矛盾。
+\end{enumerate}
+
+将定理~\ref{thm:stage59} 代入 Stage~58 主桥，即彻底消除 Route~2b：
+\begin{corollary}[Stage~59 主归约（\code{char3\_dim3\_9arc\_onRNC\_from\_parallelS2} 等）]\label{cor:master}
+设 $F$ 为特征 3 有限域，$X_0 \subset \PP^3(F)$ 为点数 $\ge 9$ 且在行列式泛函下支持非零 $x \in \ker(D_3^{(2)}(X_0))$ 的弧。若每个满足 $\rk(\Ver_2(S)) \ge 8$ 与 $x \in S_2(S)$ 的 9-子集 $S \subseteq X_0$ 均满足 \code{IsParallelS2 S v x}，则 \code{OnRNCOn X\_0 v} 且 $|X_0| \le |F| + 1$。
+\end{corollary}
+
+\section{特征 3 五维 MDS 猜想的初等闭合（Stage~48）与数据库核验}\label{sec:stage48}
+
+尽管 $\F_9$ 上存在非 RNC 的 Glynn 10-弧（\code{CE\_GLYNN\_F9\_10ARC}），在 Fan 界内部（$h \ge 3$ 时 $5 \le B(3, 3^h)$），Stage~48（\code{Stage48\br Char3Dim5\br MDSClosure}，2,648 行）给出了 $q = 3^h \ge 27$ 上 $k = 5$（及对偶 $k = q - 3$）MDS 界 $n \le q + 1$ 的独立纯初等证法：
+\begin{enumerate}
+    \item \textbf{平面圆锥唯一性}（\code{planar\_arc\_conic\_unique\_of\_five}）：平面弧上至少过 5 个公共点的两条非零三元二次型必成比例。
+    \item \textbf{双三次式提取圆锥曲线}（\code{planar\_arc\_two\_cubics\_extract\_conic} $\to$ \code{planar\_arc\_universal\_conic\_of\_pointwise\_almost\_conic}）：在大小 $\ge 10$ 的平面弧上由两条三次关系提取圆锥曲线，并将逐点近圆锥升级为全域圆锥曲线。
+    \item \textbf{$\PP^4(\F_{3^h})$ 两点投影}（\code{char3\_dim5\_two\_point\_projection\_conic}）：对 $\PP^4(K)$（$\charF K = 3, |K| \ge 10$）中假设的 $(q+2)$-弧，从任意两点投影均落于圆锥曲线上。
+    \item \textbf{三坐标圆锥矛盾}（\code{no\_mds\_q\_plus\_2\_dim5\_of\_three\_coord\_conics}）：三条投影坐标圆锥曲线与 $|X| = q + 2$ 矛盾，从而证得 \code{mds\_conjecture\_char3\_dim5}、\code{mds\_conjecture\_char3\_codim5} 与 \code{mds\_conjecture\_char3\_dim5\_of\_pow\_ge\_three}（所有 $q = 3^h, h \ge 3$ 的 $k \in \{5, q-3\}$）。
+\end{enumerate}
+
+\subsection{Lean~4 数据库指标与逐步骤交叉索引}
+
+本文全部定理均登记于 \code{theorem\_registry.sqlite}，并在 \code{leanprover/lean4:v4.36.0} 下以 0 \code{sorry}、0 \code{admit}、0 \code{native\_decide}、0 自定义 \code{axiom}、0 \code{unsafe} 与 0 警告编译通过。表~\ref{tab:metrics-zh} 与表~\ref{tab:xref-zh} 给出仓库统计及精确标识符索引。
+
+\begin{table}[htbp]
+\centering
+\caption{\code{theorem\_registry.sqlite} 验证统计（80 模块、77,751 行、1,120 公开定理、313 公开定义）。}
+\label{tab:metrics-zh}
+\begin{tabularx}{\textwidth}{@{}Lrrr@{}}
+\toprule
+\textbf{类别} & \textbf{模块数} & \textbf{代码行数} & \textbf{公开定理数} \\
+\midrule
+1. 经典 MDS 闭合（Segre、Ball、Ball--De~Beule、Fan） & 12 & 15,453 & 221 \\
+2. 扭曲 Veronese 与 $G_2$ 粘合 & 10 & 5,770 & 110 \\
+3. 扭曲曲线与三次刚性 & 4 & 3,063 & 67 \\
+4. Segre--Hasse、Lucas 塔与 $G_4$ & 8 & 5,690 & 99 \\
+5. Glynn 与扭曲曲线族 & 3 & 1,579 & 27 \\
+6. Fan 边界、星张量、$T_1$ 与 $T_2$（Stages~4, 49--59） & 16 & 19,570 & 226 \\
+7. 早期阶段（Dim-3、Dim-4、Dim-5、合冲） & 6 & 5,950 & 100 \\
+8. 编码理论与代数基础 & 21 & 20,676 & 270 \\
+\midrule
+\textbf{总计} & \textbf{80} & \textbf{77,751} & \textbf{1,120} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{逐步推导与 Lean~4 模块及已验证标识符的精确对照表。}
+\label{tab:xref-zh}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.5cm}L@{}}
+\toprule
+\textbf{推导步骤} & \textbf{Lean 模块} & \textbf{已验证标识符} \\
+\midrule
+Fan 界 & \code{LinearRangeMDS} & \code{linear\_range\_mds\_conjecture} \\
+Stage~4 见证 & \code{Stage4\br FanBoundary} & \code{extension\_obstruction\_boundary\_ker\_witness}, \code{mds\_conjecture\_char3\_B\_plus\_one\_from\_43B} \\
+特征 3 五维 & \code{Stage48\br Char3Dim5\br MDSClosure} & \code{char3\_dim5\_two\_point\_projection\_conic}, \code{mds\_conjecture\_char3\_dim5\_of\_pow\_ge\_three} \\
+$r=3$ 的 $T_1$ & \code{Stage49\br Char3T1\br Closure} & \code{kneser\_square\_grade\_identity}, \code{char3\_ker\_D3\_1\_implies\_S1}, \code{char3\_ker\_D3\_2\_implies\_S2} \\
+$r=4$ 与一般 $r$ & \code{Stage50\br Char3GeneralRT1\br Closure} & \code{char3\_ker\_Dr\_1\_implies\_starForm\_matching\_kernel}, \code{abstract\_SK\_vanishing\_dim4}, \code{char3\_ker\_D4\_e\_implies\_Se} \\
+抽象 $S_k$ 消失 & \code{Stage51\br GeneralR\br AbstractSK\br Vanishing} & \code{abstract\_SK\_vanishing\_dim3\_all\_char}, \code{abstract\_T2\_vanishing}, \code{abstract\_SK\_vanishing\_dim5} \\
+$\Ver_2 \le 7 \Rightarrow$ RNC & \code{Stage52\br Char3Dim3\br T2Veronese\br Bridge} & \code{ver2\_dep\_of\_all\_8subsets\_implies\_rank\_le\_7}, \code{ver2\_rank\_le\_7\_on\_9arc\_implies\_onRNCOn\_P3} \\
+$W_{\mathrm{ext}} \iff Q_x=0$ & \code{Stage53\br Char3Dim3\br WextAndQZero\br Bridge} & \code{starTensor1\_Wext\_iff\_totalLinearForm\_eq\_zero}, \code{char3\_ker\_D3\_2\_peeled\_Wext\_iff\_totalQuadForm\_eq\_zero} \\
+Cauchy--Binet, $U_4$ & \code{Stage54\br Char3Dim3\br PluckerU4\br AndCauchyBinetQZero} & \code{cauchy\_binet\_3x3}, \code{ver2\_dep\_implies\_totalQuadForm\_eq\_zero\_P3}, \code{U4Univ\_finrank\_eq\_four} \\
+8-弧 $S_2$ 刚性 & \code{Stage55\br Char3Dim3\br MatchingCollapse\br AndS2Rigidity} & \code{char3\_matchingDiff\_eq\_pm\_of\_zero\_pairSum}, \code{simplex\_M5\_det\_eq\_prod\_ver2\_minors}, \code{char\_ne\_two\_S2\_P3\_eight\_implies\_ver2\_dep} \\
+跨轨融合 & \code{Stage56\br CrossTrack\br FusionTheorems} & \code{char\_ne\_two\_8arc\_S2\_tfae}, \code{nine\_arc\_onRNCOn\_iff\_ver2Span\_finrank\_eq\_seven} \\
+9-弧坍缩 & \code{Stage57\br Char3NineArc\br CollapseAnd\br Route2Bridge} & \code{char3\_9arc\_S2\_D32\_collapse\_to\_36\_pairs}, \code{char3\_9arc\_rho8\_supp\_le\_8\_excluded} \\
+Route~2a 第二步 & \code{Stage58\br NineArc\br QuadricPairing\br AndRoute2aReduction} & \code{IsParallelS2}, \code{parallelS2\_quadric\_pairing\_ver2Dep}, \code{char\_ne\_two\_9arc\_rk9\_parallelS2\_eq\_zero}, \code{char\_ne\_two\_9arc\_rk8\_parallelS2\_eq\_span\_ver2} \\
+Route~2b 与主桥 & \code{Stage59\br Char3NineArc\br Route2b\br Exclusion} & \code{Norm5}, \code{AlgParams.t\_eq\_zero}, \code{qTriples\_linearIndependent}, \code{char3\_dim3\_9arc\_rk8\_supp9\_R2b\_detFunctional}, \code{char3\_dim3\_T2\_from\_parallelS2} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+
+\begin{thebibliography}{9}
+
+\bibitem{Segre1955}
+B.~Segre,
+\emph{Ovals in a finite projective plane},
+Canadian Journal of Mathematics \textbf{7} (1955), 414--416.
+
+\bibitem{Ball2012}
+S.~Ball,
+\emph{On sets of vectors of a finite vector space in which every subset of basis size is a basis},
+Journal of the European Mathematical Society \textbf{14} (2012), no.~3, 733--748.
+
+\bibitem{BallDeBeule2012}
+S.~Ball and J.~De~Beule,
+\emph{On sets of vectors of a finite vector space in which every subset of basis size is a basis II},
+Designs, Codes and Cryptography \textbf{65} (2012), no.~1--2, 5--14.
+
+\bibitem{Fan2026}
+X.~Fan,
+\emph{A linear-in-$q$ range of dimensions for the MDS conjecture over $\F_q$ in odd characteristic},
+arXiv:2610.03740 (2026). \url{https://arxiv.org/abs/2610.03740}
+
+
+\end{thebibliography}
+
+\end{document}

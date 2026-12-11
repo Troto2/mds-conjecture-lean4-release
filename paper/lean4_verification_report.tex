@@ -1,0 +1,199 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs,array,longtable}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Lean 4 Pure-Kernel Verification, Algebraic Infrastructure, and Cross-Track Audit Report for FiniteFieldFermat},
+  pdfauthor={Zhengbiao Li}
+}
+
+\renewcommand{\_}{\textunderscore\allowbreak}
+\newcommand{\br}{\allowbreak}
+\newcommand{\lean}[1]{\texttt{\footnotesize #1}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Ver}{\mathrm{Ver}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\kerop}{\operatorname{ker}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\supp}{\operatorname{supp}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{remark}[theorem]{Remark}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{\textbf{Lean~4 Pure-Kernel Verification, Algebraic Infrastructure,\\
+and Cross-Track Audit Report}\\[0.4em]
+\large Complete Inventory of 80 Modules, Supporting Stages~5--7, 10--13, 56,\\
+Literature Closures, and \lean{theorem\_registry.sqlite} Audit}
+
+\author{Zhengbiao Li\\
+\small Yellow River Conservancy Technical University\\
+\small \texttt{trototwice@outlook.com}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This technical report serves as the master audit and engineering companion to the \lean{FiniteFieldFermat} Lean~4 formalization (80 active modules, 77,751 lines of Lean~4, 1,120 public theorems, 313 public definitions, 0 \lean{sorry}, 0 custom axioms). First, it maps all 80 active modules across 8 categories to the repository's original research papers and split manuscripts, ensuring complete coverage with zero orphaned files. Second, it documents the mathematical infrastructure of the 8 supporting, generalization, and cross-track fusion modules not covered in the standalone research papers: \lean{Stage5\br Algebraic\br Generalization}, \lean{Stage6Generalizations}, \lean{Stage7\br Johnson\br Higher\br Degree}, \lean{Stage10UnifiedC1C4}, \lean{Stage11C4C6Theorems}, \lean{Stage12\br Route\br BAnd\br Route\br C}, \lean{Stage13\br Elementary\br MDSAnd\br Poset}, and \lean{Stage56\br Cross\br Track\br Fusion\br Theorems}. Third, it audits the 21 \lean{regime\_coverage} entries, 8 \lean{proof\_obligations}, and 4 \lean{counterexamples} recorded in \lean{theorem\_registry.sqlite}, alongside the pure-kernel axiom verification and compliance audit.
+\end{abstract}
+
+\tableofcontents
+
+% ============================================================================
+\section{Complete 80-Module Inventory and Manuscript Mapping}
+\label{sec:inventory}
+
+The \lean{FiniteFieldFermat} repository contains 80 active Lean~4 modules under \lean{FiniteFieldFermat/} (plus the root aggregator \lean{FiniteFieldFermat.lean}, \lean{PermSlices/WeightedFermatBounds.lean}, and \lean{lakefile.lean}), indexed in \lean{theorem\_registry.sqlite}. Table~\ref{tab:master-map} maps every category to its primary manuscript(s).
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Complete mapping of all 80 active Lean~4 modules (77,751 lines, 1,120 public theorems) to papers and reports.}
+\label{tab:master-map}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.3cm}rrr >{\raggedright\arraybackslash}p{5.4cm}@{}}
+\toprule
+\textbf{Database Category} & \textbf{Mods} & \textbf{Lines} & \textbf{Thms} & \textbf{Primary Paper / Report} \\
+\midrule
+\lean{1\_Classic\_MDS\_Closures} & 12 & 15,453 & 221 & This report (10 lit.\ mods); \lean{twisted\_veronese\_lucas\_hasse\_mds} (Stage~14); \lean{char3\_mds\_boundary\_derivation} (Stage~48) \\
+\lean{2\_TwistedVeronese\_G2\_Gluing} & 10 & 5,770 & 110 & \lean{twisted\_veronese\_lucas\_hasse\_mds} (EN/ZH) \\
+\lean{3\_TwistedCurves\_And\_Cubic\br Rigidity} & 4 & 3,063 & 67 & \lean{twisted\_veronese\_lucas\_hasse\_mds} (EN/ZH) \\
+\lean{4\_SegreHasse\_LucasTower\_G4} & 8 & 5,690 & 99 & \lean{twisted\_veronese\_lucas\_hasse\_mds} (Stages~34, 36--37, 40--41); this report (Stages~11, 13) \\
+\lean{5\_Glynn\_And\_TwistedFamilies} & 3 & 1,579 & 27 & \lean{twisted\_veronese\_lucas\_hasse\_mds} (EN/ZH) \\
+\lean{6\_FanBoundary\_StarTensor\_\br T1\_T2} & 16 & 19,570 & 226 & \lean{char3\_mds\_boundary\_derivation} (EN/ZH, all 16 Stage~4 \& 49--59 mods) \\
+\lean{7\_Early\_Stages\_Dim3\_Dim4\_\br Syzygy} & 6 & 5,950 & 100 & This report (Stages~5--7, 10, 12, 56) \\
+\lean{8\_CodingTheory\_And\_\br Foundations} & 21 & 20,676 & 270 & \lean{twisted\_veronese\_lucas\_hasse\_mds} (EN/ZH, Section~2) \\
+\midrule
+\textbf{Total (Active Repository)} & \textbf{80} & \textbf{77,751} & \textbf{1,120} & \textbf{100\% covered across papers + report} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Supporting Algebraic and Combinatorial Infrastructure (Stages~5--7, 10--13)}
+\label{sec:supporting}
+
+Seven earlier modules (6,657 lines, 120 public theorems) establish the combinatorial, syzygy, Veronese, Gale, and Lucas-poset foundations reused throughout both research tracks. Table~\ref{tab:support-mods} summarizes their metrics and primary exports.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Supporting, generalization, and cross-track modules documented in this report.}
+\label{tab:support-mods}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.4cm}rrr >{\raggedright\arraybackslash}p{5.0cm}@{}}
+\toprule
+\textbf{Lean~4 Module} & \textbf{Lines} & \textbf{Thms} & \textbf{Defs} & \textbf{Key Formalized Results} \\
+\midrule
+\lean{Stage5\br Algebraic\br Generalization} & 1,460 & 26 & 10 & Grade recurrence, wild Schur sums, char-2 Lagrange star dim \\
+\lean{Stage6Generalizations} & 1,268 & 16 & 6 & \lean{ArcStarSubspace}, Johnson lift, char-2 exact dim \\
+\lean{Stage7\br Johnson\br Higher\br Degree} & 848 & 17 & 4 & Higher-degree Johnson syzygies \& \lean{deltaZ} sniper witnesses \\
+\lean{Stage10UnifiedC1C4} & 414 & 8 & 2 & \lean{GaleSelfDualGen}, Hadamard kernel $\Rightarrow$ RNC / MDS \\
+\lean{Stage11C4C6Theorems} & 547 & 13 & 5 & $p=3$ sniper families, Lucas carry, $\Ver_2$ rank-nullity \\
+\lean{Stage12\br Route\br BAnd\br Route\br C} & 1,172 & 15 & 7 & $\Ver_2 \to S_2$ lift, Gale $\Leftrightarrow \Ver_2$, hereditary Gale $\Rightarrow$ MDS \\
+\lean{Stage13\br Elementary\br MDSAnd\br Poset} & 920 & 23 & 5 & Two-projection Cremona gluing \& Lucas poset strong duality \\
+\lean{Stage56\br Cross\br Track\br Fusion\br Theorems} & 788 & 18 & 0 & 8-arc $S_2$ TFAE, 9-arc $\Ver_2$ trichotomy, 3-proj gluing, joint bundle \\
+\midrule
+\textbf{Total (8 modules)} & \textbf{7,417} & \textbf{136} & \textbf{39} & \textbf{Pure-kernel Lean~4 verified} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tame/Wild Grade Filtration, Wild Schur Sums, and Star Subspaces (Stages~5--7)}
+\begin{itemize}
+  \item \textbf{Stage~5 (\lean{Stage5\br Algebraic\br Generalization})}: For a degree-1 star-tensor system on $X_0$, defines \lean{gradeSum} and proves the tame grade recurrence, parity complement, and mirror vanishing whenever $r! \neq 0$ in $F$ (\lean{tame\_grade\_filtration\_terminates}). Connects degree-2 star systems to Gale self-association (\lean{degree2\_star\_forces\_gale\_self\_association}). In characteristic $p$, introduces \lean{stretchedExp} and \lean{wildSchur} and proves \lean{wild\_schur\_sum\_eq\_zero}. For Lagrange star spaces \lean{LagrangeStarSubspace d r t}, proves $\dim \le \binom{N-(d+1)}{r}$ (\lean{lagrange\_star\_finrank\_le}) with exact equality in characteristic $2$ (\lean{char2\_lagrange\_star\_finrank\_eq}).
+  \item \textbf{Stage~6 (\lean{Stage6Generalizations})}: Lifts the Lagrange bound to arbitrary projective arcs via \lean{ArcStarSubspace d r X$_0$ $\alpha$} (\lean{arcStar\_finrank\_le}) and proves exact characteristic-$2$ equality (\lean{char2\_arcStar\_finrank\_eq}) via atomic arc solutions \lean{char2AtomicArcSol}. Introduces the combinatorial Johnson lift operator \lean{johnsonLift} and proves characteristic-$p$ wild syzygy vanishing whenever $p \mid (r - k)$ (\lean{johnson\_lift\_comp\_eq\_zero\_of\_dvd}, \lean{johnson\_wild\_syzygy\_pairing\_eq\_zero}).
+  \item \textbf{Stage~7 (\lean{Stage7\br Johnson\br Higher\br Degree})}: Extends Johnson wild syzygies to multivariate homogeneous polynomials (\lean{johnson\_higher\_degree\_lift\_comp\_eq\_zero\_of\_dvd}), establishes the dual-syzygy dimension lower bound (\lean{arcStar\_finrank\_ge\_of\_johnson\_exact\_seq}), proves the alternating binomial shift identity \lean{binomial\_shift\_alternating\_sum}, and verifies exact integer sniper witnesses via \lean{deltaZ} (\lean{sniper\_witness\_r4\_k1\_d2\_N14} $= 34$, \lean{sniper\_witness\_r5\_k2\_d1\_N13} $= 104$).
+\end{itemize}
+
+\subsection{Gale Self-Duality, Quadratic Veronese Duality, Cremona Gluing, and Lucas Posets (Stages~10--13)}
+\begin{itemize}
+  \item \textbf{Stage~10 (\lean{Stage10UnifiedC1C4})}: Formalizes \lean{GaleSelfDualGen} and the 3-point Hadamard matrix \lean{hadamardMat3}, proving that $\dim \kerop(\text{\lean{hadamardMat3}}) \ge r - 1$ forces Cremona collinearity and places $(r+4)$ points on an RNC (\lean{local\_gale\_hadamardKer\_implies\_mds\_bound}). Also proves the multi-tier Johnson exact-sequence lower bound (\lean{arcStar\_finrank\_ge\_of\_multi\_tier\_johnson\_exact\_seq}).
+  \item \textbf{Stage~11 (\lean{Stage11C4C6Theorems})}: Proves the characteristic-$3$ infinite sniper family \lean{p3\_sniper\_family\_full} ($= 3m+1$) and \lean{p3\_sniper\_family\_truncated} ($= 0$), the Lucas no-carry theorem below $p^2$ (\lean{lucas\_no\_carry\_below\_p\_sq}), and the quadratic Veronese rank-nullity duality
+  \[
+    \dim_F \text{\lean{veronese2Dep}}(p) + \binom{r+2}{2} \;=\; N + \dim_F \text{\lean{quadIdeal}}(p)
+  \]
+  (\lean{veronese2\_rank\_nullity\_duality}, \lean{veronese2\_dep\_finrank\_eq\_one\_at\_threshold}).
+  \item \textbf{Stage~12 (\lean{Stage12\br Route\br BAnd\br Route\br C})}: Bridges quadratic Veronese dependencies to degree-2 star-tensor solutions (\lean{veronese2Dep\_lift\_mem\_ker\_arcStar\_d2}, \lean{variety\_quadIdeal\_implies\_arcStar\_d2\_nontrivial}), establishes the exact equivalence \lean{galeSelfDualGen\_iff\_veronese2Dep\_nowhere\_zero}, and proves that hereditary Gale self-duality implies the MDS bound (\lean{hereditary\_gale\_implies\_mds\_bound}).
+  \item \textbf{Stage~13 (\lean{Stage13\br Elementary\br MDSAnd\br Poset})}: Characterizes Gale self-duality via \lean{hadamardPairMat}, proves the two-projection Cremona gluing induction step (\lean{two\_projection\_cremona\_gluing}, \lean{two\_projection\_mds\_induction\_step}) directly used in Stage~14, and formalizes the base-$p$ digit-dominance poset \lean{digitDom} (with \lean{lucas\_choose\_not\_dvd\_iff\_digitDom}) and the strong duality theorem for optimal chains (\lean{e5\_optimal\_chain\_strong\_duality}).
+\end{itemize}
+
+% ============================================================================
+\section{Cross-Track Fusion Bridge (Stage~56)}
+\label{sec:stage56}
+
+\lean{Stage56\br Cross\br Track\br Fusion\br Theorems} (788 lines, 18 public theorems) unifies Track~A (Frobenius-twisted Veronese / Gale / Ball slices, Stages~14--47) and Track~B (Fan boundary / star-tensor $S_2$ / $\kerop D_3^{(2)}$, Stages~4, 49--59). Its four headline fusion theorems are:
+\begin{enumerate}
+  \item \textbf{8-Arc $S_2 \Leftrightarrow$ Gale TFAE (\lean{char\_ne\_two\_8arc\_S2\_tfae}, \lean{char\_ne\_two\_8arc\_simplex\_S2\_iff\_galeSelfDual})}: In $\mathrm{char} \neq 2$, for an $8$-arc $Y$ in $\PP^3(F)$, the following are equivalent: $S_2(Y) \neq 0$, $\dim \kerop \Ver_2(Y) = 1$, existence of a nowhere-zero $\Ver_2$ dependency, and Gale self-duality (with canonical $Q_x = 0$ via \lean{char\_ne\_two\_8arc\_S2\_implies\_canonical\_Q\_zero}).
+  \item \textbf{Arbitrary-Characteristic 9-Arc $\Ver_2$ Trichotomy (\lean{nine\_arc\_onRNCOn\_iff\_ver2Span\_finrank\_eq\_seven}, \lean{nine\_arc\_not\_onRNCOn\_ver2Span\_dichotomy})}: Over any field, a $9$-arc $X_0 \subset \PP^3(F)$ lies on a twisted cubic (\lean{OnRNCOn}) if and only if $\rk(\Ver_2(X_0)) = 7$ (equivalently $\dim \kerop \Ver_2 = 2$). Non-RNC $9$-arcs split cleanly into $\rk(\Ver_2) = 8$ (elliptic quartic $Q_1 \cap Q_2$, handled by Route~2b in Stage~59) and $\rk(\Ver_2) = 9$ (no $\Ver_2$ dependency, handled by Route~2a in Stage~58).
+  \item \textbf{Zero-Leakage 3-Projection $S_2 \to \Ver_2$ Inductive Gluing (\lean{starTensor2\_three\_projection\_inductive\_gluing})}: Combines Stage~35 three-projection $\Ver_2$ gluing with Stage~12 $\Ver_2 \to S_2$ lifting across all $r \ge 2$.
+  \item \textbf{Joint Classical + Twisted Open-Frontier Bundle (\lean{mds\_open\_frontier\_joint\_classical\_twisted\_bundle})}: Packages classical $\Ver_2$ bounds, mod-$p$ Ball slice vanishing, and $(1,\sigma)$-hypersurface elimination simultaneously on any hypothetical $(q+2, p+1+d)$-MDS code.
+\end{enumerate}
+
+% ============================================================================
+\section{Database Audit: Regime Coverage, Proof Obligations, and Counterexamples}
+\label{sec:audit}
+
+\lean{theorem\_registry.sqlite} records the live research frontier across 21 \lean{regime\_coverage} rows, 8 \lean{proof\_obligations}, and 4 \lean{counterexamples}:
+\begin{itemize}
+  \item \textbf{Literature SOTA Formalizations (Category~1, 10 modules)}: Complete pure-kernel formalizations of Segre (1955) (\lean{SegreConicMDS}), Ball (2012) (\lean{BallMDSConjecture}, prime fields $2 \le k \le p$), Ball--De~Beule (2012) (\lean{BallDeBeuleMDS}, $2 \le k \le 2p-2$), and Fan (2026) (\lean{LinearRangeMDS}, linear-in-$q$ boundary $2 \le k \le B(p,q)$ and dual), supported by \lean{Exterior\br Lifting\br Complex}, \lean{Exterior\br Lifting\br Theorems}, \lean{Exterior\br Matching\br Descent}, \lean{InclusionBallot}, \lean{LocalMatchingTheorem}, and \lean{MDSDualAndBallLemma}.
+  \item \textbf{Original Closures (17 \lean{closed\_original} regimes)}: Odd-$q$ $\PP^3$ MDS closure (Stage~14), char-3 $\dim 5$ MDS closure for $q = 3^h \ge 27$ (Stage~48), char-3 $r=3$ and $r=4$ Link~2 T1 closures (Stages~49--50), $r=5$ abstract $S_K$ vanishing for $\mathrm{char} \notin \{2,3,5\}$ (Stage~51), char $\neq 2$ $7$-arc $\PP^2$ and $8$-arc $\PP^3$ $S_2$ rigidity (Stage~55), char-3 $840 \to 8$ and $3780 \to 36$ matching collapses (Stages~55, 57), Step~2 of Route~2a (\lean{IsParallelS2} $\Rightarrow S_2 = \spn\{x_c\}$, Stage~58), complete Route~2b exclusion ($\rk(\Ver_2)=8, \supp=9$, Stage~59), Stage~3 Frobenius--Schur $2d+1$ jump, Stage~46 high-dim zero-locus cap \& untwisting, and the 4 Stage~56 cross-track bridges.
+  \item \textbf{Remaining Open Obligations (Table~\ref{tab:obligations})}: \lean{Stage4FanBoundary} reduces $k = 3^{h-1}+3$ ($h \ge 3$) to \lean{Conjecture43B\_BoundaryKerVanishing} at parameters $(r, e, |X_1|) = (3^{h-1}, 3^{h-1}-1, 3^h)$ ($r \ge 9$), while Stages~49--59 independently close $r = 3, 4$ Link~2 ($T_1$) and reduce characteristic-3 $r = 3$ ($\PP^3$ 9-arc) Link~2 ($T_2$) strictly to \lean{IsParallelS2} (Route~2a Step~1, with Route~2b closed in Stage~59). Bridging from $r = 3$ to general $r = 3^{h-1} \ge 9$ remains open.
+  \item \textbf{Recorded Counterexamples (4 rows)}: (1) \lean{CE\_9ARC\_ELLIPTIC\_QUARTIC\_S2} ($9$-arc on $Q_1 \cap Q_2$ has $\dim S_2 = 1$ yet $\kerop D_3^{(2)} = 0$); (2) \lean{CE\_CHAR3\_8ARC\_TANGENT} ($\mathrm{rnc}_7 \cup \{(1,18,11,1)\}$ over $\F_{27}$ falsifies naive $8$-arc peeling without $W_{\mathrm{ext}}$); (3) \lean{CE\_GLYNN\_F9\_10ARC} (Glynn $10$-arc in $\PP^4(\F_9)$ is non-RNC); (4) \lean{OBS\_R5\_CHAR3\_BINOM62} ($\binom{6}{2} = 15 \equiv 0 \pmod 3$ blocks decoupled $r=5$ abstract $T_2$ in char~3).
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Summary of the 8 tracked proof obligations in \lean{theorem\_registry.sqlite}.}
+\label{tab:obligations}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.3cm}@{}}
+\toprule
+\textbf{Obligation ID} & \textbf{Status} & \textbf{Regime} & \textbf{Lean Interface / Reduction Status} \\
+\midrule
+\lean{MDS\_CHAR3\_B\_PLUS\_1} & in\_progress & char 3, $k=3^{h-1}+3$ & Reduced to \lean{Conjecture43B} ($r=3^{h-1} \ge 9$, Stage~4); $r=3 \to 3^{h-1}$ open \\
+\lean{LINK2\_R3\_T2} & in\_progress & char 3, $r=3$, 9-arc & Reduced strictly to \lean{IsParallelS2} (Stage~59) \\
+\lean{ROUTE2\_9ARC\_S2\_SPAN} & in\_progress & char $\neq 2$, 9-arc & Step~2 closed (Stage~58); Step~1 (\lean{IsParallelS2}) open \\
+\lean{ROUTE2\_RHO8\_D32\_EXCL} & closed (St.\ 59) & char 3, $\rk=8$ & Closed in \lean{Stage59} (\lean{R2b\_detFunctional}) \\
+\lean{INTERFACE\_I\_8ARC\_WEXT} & open (alt.) & char 3, 8-arc & Alternative route via $W_{\mathrm{ext}} = U_4^{\mathrm{univ}}$ \\
+\lean{INTERFACE\_II\_9ARC\_QZERO} & open (alt.) & char 3, 9-arc & Alternative route via $Q_x = 0$ \\
+\lean{LINK2\_R5\_T1\_CHAR3} & obstructed & char 3, $r=5$ & $\binom{6}{2} \equiv 0 \pmod 3$; needs coupled lift \\
+\lean{MDS\_ODD\_FULL} & open\_global & odd char middle & Open band $B(p,q) < k < q+2-B(p,q)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+
+\subsection{Complete Track~2 Literature SOTA Formalization (10 Modules, 12,329 Lines, 190 Theorems)}
+
+The 10 literature closure modules of \lean{1\_Classic\_MDS\_Closures} form a self-contained, zero-axiom pure-kernel formalization of the entire classical and modern odd-characteristic MDS lineage from Segre (1955) to Fan (2026):
+\begin{enumerate}
+  \item \textbf{Segre's Conic Theorem \& Duality (\lean{SegreConicMDS}, \lean{MDSDualAndBallLemma})}: Proves MDS duality (\lean{dualCode\_isMDS}, \lean{dualCode\_finrank\_of\_isMDS}), homogeneous Lagrange zero-sum identities (\lean{homogeneous\_lagrange\_zero\_sum}), Segre's conic equation and classification of odd-$q$ $(q+1)$-arcs in $\PP^2(\F_q)$ (\lean{segre\_conic\_equation\_odd\_q}, \lean{segre\_conic\_theorem\_odd\_q}), and odd-$q$ closures for $k \in \{3, 4, q-2, q-1\}$ (\lean{no\_mds\_q\_plus\_2\_dim\_3\_odd\_q}, \lean{no\_mds\_q\_plus\_2\_dim\_4\_odd\_q}).
+  \item \textbf{Ball (2012) Prime-Field MDS Closure (\lean{BallMDSConjecture})}: Formalizes MDS puncturing (\lean{isMDS\_puncture}), the simplex zero-sum identity (\lean{ball\_simplex\_zero\_sum}), the characteristic bound $k \le p$ and its dual (\lean{ball\_mds\_conjecture\_k\_le\_char}, \lean{ball\_mds\_conjecture\_dual\_high\_k}), and the unconditional prime-field MDS conjecture (\lean{prime\_field\_mds\_conjecture}).
+  \item \textbf{Ball--De~Beule (2012) Extension-Field Bound (\lean{BallDeBeuleMDS})}: Extends the determinant-tangent method over non-prime finite fields to $2 \le k \le 2p - 2$ and its dual range (\lean{no\_mds\_q\_plus\_2\_of\_k\_le\_two\_char\_sub\_two}, \lean{ball\_de\_beule\_mds\_conjecture}, \lean{ball\_de\_beule\_mds\_conjecture\_dual}).
+  \item \textbf{Fan (2026) Exterior-Lifting Complex \& Linear-in-$q$ SOTA (\lean{InclusionBallot}, \lean{ExteriorLiftingComplex}, \lean{ExteriorMatchingDescent}, \lean{ExteriorLiftingTheorems}, \lean{LocalMatchingTheorem}, \lean{LinearRangeMDS})}: Constructs the ballot basis and exact characteristic-$p$ kernels of the inclusion/up operators (\lean{incLin\_ballotVec}, \lean{inMatchingKernel\_iff\_ballot\_top\_zero}, \lean{ker\_upLin\_eq\_range\_incLin}, \lean{ker\_incLin\_char\_eq\_range\_upLin}); proves exactness of the exterior boundary complex (\lean{extBdry\_extBdry}, \lean{extBdry\_exact\_at\_zero}, \lean{extBdry\_exact\_pos}); proves support repair and lower decomposition (\lean{lemma\_2\_4\_complement\_matching}, \lean{support\_repair\_upOp\_stdBasis}, \lean{supported\_lower\_decomp\_arc}); establishes the exterior-lifting and local matching descent theorems (\lean{exterior\_lifting}, \lean{exterior\_descent}, \lean{local\_matching\_theorem}); and closes the linear-in-$q$ odd-characteristic MDS conjecture up to $B(p,q) = \lfloor((p-2)q + 6p - 10)/(2p - 3)\rfloor$ and its dual (\lean{theorem\_4\_3\_extension\_obstruction}, \lean{linear\_range\_mds\_conjecture}, \lean{linear\_range\_mds\_conjecture\_dual}).
+\end{enumerate}
+
+\section{Pure-Kernel Axiom Hygiene}
+\label{sec:hygiene}
+
+All 80 active modules under \lean{FiniteFieldFermat/} together with the root aggregator \lean{FiniteFieldFermat.lean} and the standalone bundled dependency \lean{PermSlices/WeightedFermatBounds.lean} (157~KB, depending solely on Mathlib) pass a strict comment-stripping verification confirming \textbf{0 occurrences} of \lean{sorry}, \lean{admit}, \lean{axiom}, \lean{native\_decide}, \lean{unsafe}, \lean{implemented\_by}, \lean{extern}, \lean{partial}, or \lean{sorryAx}. Every verified theorem across all 80 modules depends exclusively on Lean~4's three standard kernel axioms \lean{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

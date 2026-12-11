@@ -1,0 +1,189 @@
+name: Lean 4 Pure-Kernel Build (Multi-Runner Parallel)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Optional single Lean target to build instead of full parallel pipeline"
+        required: false
+        default: ""
+
+jobs:
+  # Phase 1: Build shared base modules once and share .lake/build (oleans, ir, and traces) via artifact
+  build_base:
+    name: "Phase 1: Base & Literature Foundation"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache .lake/build
+        uses: actions/cache@v4
+        with:
+          path: .lake/build
+          key: lean-base-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lean-base-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+            lean-base-
+
+      - name: Fetch Mathlib olean cache
+        run: lake exe cache get || true
+
+      - name: Build shared base targets
+        env:
+          CUSTOM_TARGET: ${{ inputs.target }}
+        run: |
+          if [ -n "$CUSTOM_TARGET" ]; then
+            lake build "$CUSTOM_TARGET"
+          else
+            lake build PermSlices.WeightedFermatBounds FiniteFieldFermat.LiteratureFormalizations FiniteFieldFermat.OriginalResearch
+          fi
+
+      - name: Upload base olean artifacts
+        if: ${{ inputs.target == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-oleans-base
+          path: .lake/build
+          retention-days: 1
+
+  # Phase 2: Build the 4 independent research branches concurrently across 4 runners
+  build_branches:
+    name: "Phase 2: ${{ matrix.name }}"
+    needs: build_base
+    if: ${{ inputs.target == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: twisted-lifts
+            targets: "FiniteFieldFermat.Stage22MultiLiftAndTangentWeights FiniteFieldFermat.Stage32MultiStepLiftAndTwistedProjection"
+          - name: lucas-hasse-tower
+            targets: "FiniteFieldFermat.Stage41AllOrderSeminvariantTowerAndGaloisSegreBridge FiniteFieldFermat.Stage42Rank3HermitianAndMultiTwistArcCaps"
+          - name: char3-dim5-and-t1
+            targets: "FiniteFieldFermat.Stage48Char3Dim5MDSClosure FiniteFieldFermat.Stage51GeneralRAbstractSKVanishing"
+          - name: char3-fan-boundary-t2
+            targets: "FiniteFieldFermat.Stage59Char3NineArcRoute2bExclusion"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib olean cache
+        run: lake exe cache get || true
+
+      - name: Download base olean artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: lean-oleans-base
+          path: .lake/build
+
+      - name: Build branch targets
+        run: |
+          lake build ${{ matrix.targets }}
+
+      - name: Upload branch olean artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-oleans-${{ matrix.name }}
+          path: .lake/build
+          retention-days: 1
+
+  # Phase 3: Merge all branch oleans, verify root FiniteFieldFermat, and run pure-kernel audit
+  verify_all:
+    name: "Phase 3: Root Verification & Pure-Kernel Audit"
+    needs: [ build_base, build_branches ]
+    if: ${{ always() && needs.build_base.result == 'success' && (inputs.target != '' || needs.build_branches.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib olean cache
+        run: lake exe cache get || true
+
+      - name: Download all olean artifacts
+        if: ${{ inputs.target == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: lean-oleans-*
+          merge-multiple: true
+          path: .lake/build
+
+      - name: Final root build check
+        if: ${{ inputs.target == '' }}
+        run: lake build FiniteFieldFermat
+
+      - name: Pure-kernel axiom & forbidden-token audit
+        run: |
+          if [ -z "${{ inputs.target }}" ]; then
+            lake env lean --stdin << 'LEAN'
+            import FiniteFieldFermat
+            #print axioms FiniteFieldFermat.BallMDSConjecture.prime_field_mds_conjecture
+            #print axioms FiniteFieldFermat.BallDeBeuleMDS.ball_de_beule_mds_conjecture
+            #print axioms FiniteFieldFermat.Stage49Char3T1Closure.char3_ker_D3_2_implies_S2
+            #print axioms FiniteFieldFermat.Stage59Char3NineArcRoute2bExclusion.char3_dim3_9arc_rk8_supp9_R2b_detFunctional
+            #print axioms FiniteFieldFermat.Stage59Char3NineArcRoute2bExclusion.char3_dim3_T2_from_parallelS2
+            LEAN
+          fi
+
+          python3 - << 'PY'
+          import pathlib, re, sys
+
+          def strip_lean_comments(src: str) -> str:
+              out = []
+              i, n, depth = 0, len(src), 0
+              while i < n:
+                  if depth == 0 and src[i:i+2] == '--':
+                      while i < n and src[i] != '\n':
+                          i += 1
+                  elif src[i:i+2] == '/-':
+                      depth += 1
+                      i += 2
+                  elif depth > 0 and src[i:i+2] == '-/':
+                      depth -= 1
+                      i += 2
+                  else:
+                      if depth == 0:
+                          out.append(src[i])
+                      i += 1
+              return ''.join(out)
+
+          pattern = re.compile(r'\b(sorry|admit|native_decide|axiom|unsafe)\b')
+          files = list(pathlib.Path('FiniteFieldFermat').rglob('*.lean'))
+          if pathlib.Path('FiniteFieldFermat.lean').exists():
+              files.append(pathlib.Path('FiniteFieldFermat.lean'))
+          if pathlib.Path('PermSlices').exists():
+              files.extend(pathlib.Path('PermSlices').rglob('*.lean'))
+
+          hits = []
+          for p in sorted(files):
+              clean = strip_lean_comments(p.read_text(encoding='utf-8'))
+              for m in pattern.finditer(clean):
+                  hits.append(f"{p}: {m.group(0)}")
+          if hits:
+              print("Forbidden tokens found:\n" + "\n".join(hits))
+              sys.exit(1)
+          print(f"Pure-kernel audit passed across {len(files)} Lean files.")
+          PY

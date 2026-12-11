@@ -1,0 +1,202 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{babel}
+\babelprovide[import, main]{chinese}
+\babelfont{rm}{Noto Serif CJK SC}
+\babelfont{sf}{Noto Sans CJK SC}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs,array,longtable}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={FiniteFieldFermat Lean 4 纯核验证、代数基础设施与跨轨审计技术报告},
+  pdfauthor={李政标}
+}
+
+\renewcommand{\_}{\textunderscore\allowbreak}
+\newcommand{\br}{\allowbreak}
+\newcommand{\lean}[1]{\texttt{\footnotesize #1}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Ver}{\mathrm{Ver}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\kerop}{\operatorname{ker}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\supp}{\operatorname{supp}}
+
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{remark}[theorem]{注记}
+
+\setlength{\emergencystretch}{3.5em}\sloppy
+\linespread{1.15}
+
+\title{\textbf{Lean~4 纯核验证、代数基础设施与跨轨审计报告}\\[0.4em]
+\large 80 模块完整清单、基础与推广模块（Stages~5--7, 10--13, 56）、\\
+经典文献闭合与 \lean{theorem\_registry.sqlite} 数据库审计}
+
+\author{李政标\\
+\small 黄河水利职业技术大学\\
+\small \texttt{trototwice@outlook.com}}
+\date{2026年12月}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本技术报告是 \lean{FiniteFieldFermat} Lean~4 形式化项目（80 个活跃模块、77,751 行 Lean~4 代码、1,120 条公开定理、313 个公开定义、0 处 \lean{sorry}、0 条自定义公理）的总控审计与工程配套文档。第一，本文给出全部 80 个活跃模块（8 个类别）与仓库内所有原创论文、拆分论文及报告的精确映射表，确保 100\% 覆盖、无遗漏文件；第二，本文系统梳理未归入独立原创论文的 8 个基础、推广与跨轨融合模块：\lean{Stage5\br Algebraic\br Generalization}、\lean{Stage6\br Generalizations}、\lean{Stage7\br Johnson\br HigherDegree}、\lean{Stage10\br UnifiedC1C4}、\lean{Stage11\br C4C6Theorems}、\lean{Stage12\br RouteBAndRouteC}、\lean{Stage13\br ElementaryMDS\br AndPoset} 与 \lean{Stage56\br CrossTrack\br FusionTheorems}；第三，本文完整审计 \lean{theorem\_registry.sqlite} 中记录的 21 项 \lean{regime\_coverage}、8 项 \lean{proof\_obligations} 与 4 项 \lean{counterexamples}，并说明全仓库的纯核公理合规性审计结果。
+\end{abstract}
+
+\tableofcontents
+
+% ============================================================================
+\section{80 个活跃模块完整清单与论文/报告映射}
+\label{sec:inventory}
+
+\lean{FiniteFieldFermat} 仓库在 \lean{FiniteFieldFermat/} 下包含 80 个活跃 Lean~4 模块（另含根汇总文件 \lean{FiniteFieldFermat.lean}、内嵌独立依赖 \lean{PermSlices/WeightedFermatBounds.lean} 与 \lean{lakefile.lean}），全部索引于 \lean{theorem\_registry.sqlite}。表~\ref{tab:master-map-zh} 给出每个数据库类别对应的主要论文或报告。
+
+\begin{table}[ht]
+\centering
+\small
+\caption{全部 80 个活跃 Lean~4 模块（77,751 行、1,120 条公开定理）与论文/报告的完整对应表。}
+\label{tab:master-map-zh}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.3cm}rrr >{\raggedright\arraybackslash}p{5.4cm}@{}}
+\toprule
+\textbf{数据库类别} & \textbf{模块} & \textbf{行数} & \textbf{定理} & \textbf{对应主要论文 / 报告} \\
+\midrule
+\lean{1\_Classic\_MDS\_Closures} & 12 & 15,453 & 221 & 本报告（10 文献模块）；\lean{twisted\_veronese\_lucas\_hasse\_mds}（Stage~14）；\lean{char3\_mds\_boundary\_derivation}（Stage~48） \\
+\lean{2\_TwistedVeronese\_G2\_Gluing} & 10 & 5,770 & 110 & \lean{twisted\_veronese\_lucas\_hasse\_mds}（中/英） \\
+\lean{3\_TwistedCurves\_And\_Cubic\br Rigidity} & 4 & 3,063 & 67 & \lean{twisted\_veronese\_lucas\_hasse\_mds}（中/英） \\
+\lean{4\_SegreHasse\_LucasTower\_G4} & 8 & 5,690 & 99 & \lean{twisted\_veronese\_lucas\_hasse\_mds}（Stages~34, 36--37, 40--41）；本报告（Stages~11, 13） \\
+\lean{5\_Glynn\_And\_TwistedFamilies} & 3 & 1,579 & 27 & \lean{twisted\_veronese\_lucas\_hasse\_mds}（中/英） \\
+\lean{6\_FanBoundary\_StarTensor\_\br T1\_T2} & 16 & 19,570 & 226 & \lean{char3\_mds\_boundary\_derivation}（中/英，全部 16 个 Stage~4 与 49--59 模块） \\
+\lean{7\_Early\_Stages\_Dim3\_Dim4\_\br Syzygy} & 6 & 5,950 & 100 & 本报告（Stages~5--7, 10, 12, 56） \\
+\lean{8\_CodingTheory\_And\_\br Foundations} & 21 & 20,676 & 270 & \lean{twisted\_veronese\_lucas\_hasse\_mds}（中/英，第 2 节） \\
+\midrule
+\textbf{总计（活跃仓库）} & \textbf{80} & \textbf{77,751} & \textbf{1,120} & \textbf{100\% 完整覆盖于论文与报告} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{基础代数与组合设施（Stages~5--7, 10--13）}
+\label{sec:supporting}
+
+7 个早期基础与推广模块（共 6,657 行、120 条公开定理）构建了贯穿双研究轨的组合、合冲（syzygy）、Veronese、Gale 与 Lucas 偏序基础。表~\ref{tab:support-mods-zh} 列出这 8 个模块（含 Stage~56）的统计与核心导出定理。
+
+\begin{table}[ht]
+\centering
+\small
+\caption{本技术报告覆盖的 8 个基础、推广与跨轨融合模块。}
+\label{tab:support-mods-zh}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.4cm}rrr >{\raggedright\arraybackslash}p{5.0cm}@{}}
+\toprule
+\textbf{Lean~4 模块} & \textbf{行数} & \textbf{定理} & \textbf{定义} & \textbf{核心形式化结果} \\
+\midrule
+\lean{Stage5\br Algebraic\br Generalization} & 1,460 & 26 & 10 & 分次递推、野 Schur 和、特征 2 Lagrange 星维数 \\
+\lean{Stage6Generalizations} & 1,268 & 16 & 6 & \lean{ArcStarSubspace}、Johnson 提升、特征 2 精确维数 \\
+\lean{Stage7\br Johnson\br Higher\br Degree} & 848 & 17 & 4 & 高次 Johnson 合冲与 \lean{deltaZ} 狙击见证 \\
+\lean{Stage10UnifiedC1C4} & 414 & 8 & 2 & \lean{GaleSelfDualGen}、Hadamard 核 $\Rightarrow$ RNC / MDS \\
+\lean{Stage11C4C6Theorems} & 547 & 13 & 5 & $p=3$ 狙击族、Lucas 进位、$\Ver_2$ 秩-零度对偶 \\
+\lean{Stage12\br Route\br BAnd\br Route\br C} & 1,172 & 15 & 7 & $\Ver_2 \to S_2$ 提升、Gale $\Leftrightarrow \Ver_2$、遗传 Gale $\Rightarrow$ MDS \\
+\lean{Stage13\br Elementary\br MDSAnd\br Poset} & 920 & 23 & 5 & 双投影 Cremona 粘合与 Lucas 偏序强对偶 \\
+\lean{Stage56\br Cross\br Track\br Fusion\br Theorems} & 788 & 18 & 0 & 8-弧 $S_2$ TFAE、9-弧 $\Ver_2$ 三分、三投影粘合与联合束 \\
+\midrule
+\textbf{合计（8 个模块）} & \textbf{7,417} & \textbf{136} & \textbf{39} & \textbf{Lean~4 纯核验证通过} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{驯/野分次滤过、野 Schur 和与星子空间（Stages~5--7）}
+\begin{itemize}
+  \item \textbf{Stage~5（\lean{Stage5\br Algebraic\br Generalization}）}：对 1 次星张量系统定义 \lean{gradeSum}，证明当 $r! \neq 0$ 时的驯分次递推、奇偶互补与镜像消失（\lean{tame\_grade\_filtration\_terminates}）；将 2 次星系统联系到 Gale 自伴（\lean{degree2\_star\_forces\_gale\_self\_association}）；在特征 $p$ 下引入 \lean{stretchedExp} 与 \lean{wildSchur} 并证明 \lean{wild\_schur\_sum\_eq\_zero}；证明 Lagrange 星子空间维数界 $\dim \le \binom{N-(d+1)}{r}$（\lean{lagrange\_star\_finrank\_le}）及特征 2 下的精确等式（\lean{char2\_lagrange\_star\_finrank\_eq}）。
+  \item \textbf{Stage~6（\lean{Stage6Generalizations}）}：将 Lagrange 界推广至任意射影弧 \lean{ArcStarSubspace}（\lean{arcStar\_finrank\_le}），经由原子解 \lean{char2AtomicArcSol} 证明特征 2 精确维数（\lean{char2\_arcStar\_finrank\_eq}）；引入组合 Johnson 提升算子 \lean{johnsonLift}，证明当 $p \mid (r - k)$ 时特征 $p$ 野合冲配对恒为零（\lean{johnson\_lift\_comp\_eq\_zero\_of\_dvd}, \lean{johnson\_wild\_syzygy\_pairing\_eq\_zero}）。
+  \item \textbf{Stage~7（\lean{Stage7\br Johnson\br Higher\br Degree}）}：将 Johnson 野合冲推广至多元齐次多项式（\lean{johnson\_higher\_degree\_lift\_comp\_eq\_zero\_of\_dvd}），建立正合列对偶合冲维数下界（\lean{arcStar\_finrank\_ge\_of\_johnson\_exact\_seq}），证明交错二项式平移恒等式 \lean{binomial\_shift\_alternating\_sum}，并借助 \lean{deltaZ} 验证精确整数狙击见证（\lean{sniper\_witness\_r4\_k1\_d2\_N14} $= 34$，\lean{sniper\_witness\_r5\_k2\_d1\_N13} $= 104$）。
+\end{itemize}
+
+\subsection{Gale 自对偶、Veronese 对偶与 Lucas 偏序（Stages~10--13）}
+\begin{itemize}
+  \item \textbf{Stage~10（\lean{Stage10UnifiedC1C4}）}：形式化 \lean{GaleSelfDualGen} 与三点 Hadamard 矩阵 \lean{hadamardMat3}，证明当 $\dim \kerop(\text{\lean{hadamardMat3}}) \ge r-1$ 时迫使 Cremona 共线并将 $(r+4)$ 点置于 RNC 上（\lean{local\_gale\_hadamardKer\_implies\_mds\_bound}）；同时证明多层 Johnson 正合列下界（\lean{arcStar\_finrank\_ge\_of\_multi\_tier\_johnson\_exact\_seq}）。
+  \item \textbf{Stage~11（\lean{Stage11C4C6Theorems}）}：证明特征 3 无穷狙击族 \lean{p3\_sniper\_family\_full}（$=3m+1$）与 \lean{p3\_sniper\_family\_truncated}（$=0$）、$p^2$ 以下 Lucas 无进位定理（\lean{lucas\_no\_carry\_below\_p\_sq}），以及二次 Veronese 秩-零度对偶
+  \[
+    \dim_F \text{\lean{veronese2Dep}}(p) + \binom{r+2}{2} \;=\; N + \dim_F \text{\lean{quadIdeal}}(p)
+  \]
+  （\lean{veronese2\_rank\_nullity\_duality}, \lean{veronese2\_dep\_finrank\_eq\_one\_at\_threshold}）。
+  \item \textbf{Stage~12（\lean{Stage12\br Route\br BAnd\br Route\br C}）}：将二次 Veronese 依赖提升为 2 次星张量解（\lean{veronese2Dep\_lift\_mem\_ker\_arcStar\_d2}），证明精确等价 \lean{galeSelfDualGen\_iff\_veronese2Dep\_nowhere\_zero}，并证明遗传 Gale 自对偶蕴含 MDS 上界（\lean{hereditary\_gale\_implies\_mds\_bound}）。
+  \item \textbf{Stage~13（\lean{Stage13\br Elementary\br MDSAnd\br Poset}）}：通过 \lean{hadamardPairMat} 刻画 Gale 自对偶，证明 Stage~14 直接调用的双投影 Cremona 粘合归纳步（\lean{two\_projection\_cremona\_gluing}, \lean{two\_projection\_mds\_induction\_step}），并形式化 $p$ 进制数字支配偏序 \lean{digitDom}（\lean{lucas\_choose\_not\_dvd\_iff\_digitDom}）与最优链强对偶定理（\lean{e5\_optimal\_chain\_strong\_duality}）。
+\end{itemize}
+
+% ============================================================================
+\section{跨轨融合桥（Stage~56）}
+\label{sec:stage56}
+
+\lean{Stage56\br Cross\br Track\br Fusion\br Theorems}（788 行、18 条公开定理）打通了 Track~A（Frobenius 扭曲 Veronese / Gale / Ball 切片，Stages~14--47）与 Track~B（Fan 边界 / 星张量 $S_2$ / $\kerop D_3^{(2)}$，Stages~4, 49--59），给出四组核心融合定理：
+\begin{enumerate}
+  \item \textbf{8-弧 $S_2 \Leftrightarrow$ Gale 等价链（\lean{char\_ne\_two\_8arc\_S2\_tfae}）}：在 $\mathrm{char} \neq 2$ 下，对 $\PP^3(F)$ 中 8-弧 $Y$，以下四者等价：$S_2(Y) \neq 0$、$\dim \kerop \Ver_2(Y) = 1$、存在处处非零 $\Ver_2$ 依赖、Gale 自对偶（且自动满足 $Q_x = 0$，\lean{char\_ne\_two\_8arc\_S2\_implies\_canonical\_Q\_zero}）。
+  \item \textbf{任意特征 9-弧 $\Ver_2$ 三分定理（\lean{nine\_arc\_onRNCOn\_iff\_ver2Span\_finrank\_eq\_seven}）}：在任意域上，$\PP^3(F)$ 中 9-弧 $X_0$ 位于三次挠曲线上当且仅当 $\rk(\Ver_2(X_0)) = 7$（即 $\dim \kerop \Ver_2 = 2$）；非 RNC 9-弧精确分为 $\rk(\Ver_2) = 8$（椭圆四次曲线 $Q_1 \cap Q_2$，已由 Stage~59 Route~2b 排除）与 $\rk(\Ver_2) = 9$（无 $\Ver_2$ 依赖，归入 Stage~58 Route~2a）。
+  \item \textbf{零泄漏三投影 $S_2 \to \Ver_2$ 归纳粘合（\lean{starTensor2\_three\_projection\_inductive\_gluing}）}：对所有 $r \ge 2$ 融合 Stage~35 三投影 $\Ver_2$ 粘合与 Stage~12 $\Ver_2 \to S_2$ 提升。
+  \item \textbf{经典 + 扭曲联合开放前沿障碍束（\lean{mds\_open\_frontier\_joint\_classical\_twisted\_bundle}）}：在任意假设 $(q+2, p+1+d)$-MDS 码上同时给出经典 $\Ver_2$ 界、模 $p$ Ball 切片消失与 $(1,\sigma)$-超曲面消元障碍。
+\end{enumerate}
+
+% ============================================================================
+\section{数据库审计：领域覆盖、未决证明义务与反例记录}
+\label{sec:audit}
+
+\lean{theorem\_registry.sqlite} 动态追踪了 21 条 \lean{regime\_coverage}、8 条 \lean{proof\_obligations} 与 4 条 \lean{counterexamples}：
+\begin{itemize}
+  \item \textbf{经典文献 SOTA 形式化（类别 1，10 个模块）}：完整纯核形式化了 Segre (1955)（\lean{SegreConicMDS}）、Ball (2012)（\lean{BallMDSConjecture}，素域 $2 \le k \le p$）、Ball--De~Beule (2012)（\lean{BallDeBeuleMDS}，$2 \le k \le 2p-2$）以及 Fan (2026)（\lean{LinearRangeMDS}，随 $q$ 线性增长边界 $2 \le k \le B(p,q)$ 及对偶），由 \lean{Exterior\br Lifting\br Complex} 等 6 个支撑模块托底。
+  \item \textbf{原创闭合结果（17 项 \lean{closed\_original}）}：奇 $q$ $\PP^3$ MDS 闭合（Stage~14）、特征 3 5 维 MDS 闭合（$q = 3^h \ge 27$，Stage~48）、特征 3 $r=3,4$ Link~2 T1 闭合（Stages~49--50）、$r=5$ 抽象 $S_K$ 消失（$\mathrm{char} \notin \{2,3,5\}$，Stage~51）、$\mathrm{char}\neq 2$ 7-弧/8-弧 $S_2$ 刚性（Stage~55）、特征 3 $840 \to 8$ 与 $3780 \to 36$ 匹配坍缩（Stages~55, 57）、Route~2a 第二步（\lean{IsParallelS2} $\Rightarrow S_2 = \spn\{x_c\}$，Stage~58）、Route~2b 完整排除（$\rk=8, \supp=9$，Stage~59）、Stage~3 Frobenius--Schur $2d+1$ 跃迁、Stage~46 高维零点集界与去扭曲，以及 Stage~56 的 4 项跨轨桥接。
+  \item \textbf{剩余未决义务（表~\ref{tab:obligations-zh}）}：\lean{Stage4FanBoundary} 完成了 $k = 3^{h-1}+3$（$h \ge 3$）到一般参数 \lean{Conjecture43B\_BoundaryKerVanishing}（$r = 3^{h-1} \ge 9, e = 3^{h-1}-1, |X_1| = 3^h$）的归约；Stages~49--59 独立完成了 $r = 3, 4$ 的 $T_1$ 闭合以及特征 3 $r = 3$（$\PP^3$ 9-弧）Link~2（$T_2$）向 \lean{IsParallelS2} 的完整归约（Route~2b 已由 Stage~59 闭合）；从 $r = 3$ 跨越到一般 $r = 3^{h-1} \ge 9$ 仍为未闭环节。
+  \item \textbf{已登记反例（4 项）}：（1）\lean{CE\_9ARC\_ELLIPTIC\_QUARTIC\_S2}（$Q_1 \cap Q_2$ 上 9-弧有 $\dim S_2 = 1$ 但 $\kerop D_3^{(2)} = 0$）；（2）\lean{CE\_CHAR3\_8ARC\_TANGENT}（$\F_{27}$ 上 $\mathrm{rnc}_7 \cup \{(1,18,11,1)\}$ 证伪不带 $W_{\mathrm{ext}}$ 的朴素 8-弧剥离）；（3）\lean{CE\_GLYNN\_F9\_10ARC}（$\PP^4(\F_9)$ 中 Glynn 10-弧非 RNC）；（4）\lean{OBS\_R5\_CHAR3\_BINOM62}（$\binom{6}{2} = 15 \equiv 0 \pmod 3$ 阻断特征 3 下解耦的 $r=5$ 抽象 $T_2$）。
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\small
+\caption{\lean{theorem\_registry.sqlite} 中 8 项证明义务的当前状态汇总。}
+\label{tab:obligations-zh}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.3cm}@{}}
+\toprule
+\textbf{义务编号} & \textbf{状态} & \textbf{参数区间} & \textbf{Lean 接口 / 归约进展} \\
+\midrule
+\lean{MDS\_CHAR3\_B\_PLUS\_1} & 进行中 & 特征 3, $k=3^{h-1}+3$ & 已归约至 \lean{Conjecture43B}（$r=3^{h-1}\ge 9$，Stage~4）；$r=3 \to 3^{h-1}$ 未闭 \\
+\lean{LINK2\_R3\_T2} & 进行中 & 特征 3, $r=3$, 9-弧 & 已严格归约至 \lean{IsParallelS2}（Stage~59） \\
+\lean{ROUTE2\_9ARC\_S2\_SPAN} & 进行中 & $\mathrm{char}\neq 2$, 9-弧 & 第 2 步已闭合（Stage~58）；仅余第 1 步 \lean{IsParallelS2} \\
+\lean{ROUTE2\_RHO8\_D32\_EXCL} & 已闭合(St.\ 59) & 特征 3, $\rk=8$ & 已由 \lean{Stage59}（\lean{R2b\_detFunctional}）完全闭合 \\
+\lean{INTERFACE\_I\_8ARC\_WEXT} & 开放（备选） & 特征 3, 8-弧 & 备选路线：$W_{\mathrm{ext}} = U_4^{\mathrm{univ}}$ \\
+\lean{INTERFACE\_II\_9ARC\_QZERO} & 开放（备选） & 特征 3, 9-弧 & 备选路线：$Q_x = 0$ \\
+\lean{LINK2\_R5\_T1\_CHAR3} & 受阻 & 特征 3, $r=5$ & $\binom{6}{2} \equiv 0 \pmod 3$；需耦合提升 \\
+\lean{MDS\_ODD\_FULL} & 全局开放 & 奇特征中段 & 开放带 $B(p,q) < k < q+2-B(p,q)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+
+\subsection{Track~2 经典文献 SOTA 完整纯核形式化（10 模块、12,329 行、190 条定理）}
+
+\lean{1\_Classic\_MDS\_Closures} 中的 10 个文献闭合模块以零自定义公理、纯内核方式完整形式化了从 Segre (1955) 到 Fan (2026) 的奇特征 MDS 猜想全谱系：
+\begin{enumerate}
+  \item \textbf{Segre 圆锥曲线定理与对偶性（\lean{SegreConicMDS}, \lean{MDSDualAndBallLemma}）}：证明 MDS 对偶性（\lean{dualCode\_isMDS}, \lean{dualCode\_finrank\_of\_isMDS}）、齐次 Lagrange 零和恒等式（\lean{homogeneous\_lagrange\_zero\_sum}）、奇 $q$ 下 $\PP^2(\F_q)$ 中 $(q+1)$-弧的圆锥分类（\lean{segre\_conic\_equation\_odd\_q}, \lean{segre\_conic\_theorem\_odd\_q}），以及 $k \in \{3, 4, q-2, q-1\}$ 的闭合（\lean{no\_mds\_q\_plus\_2\_dim\_3\_odd\_q}, \lean{no\_mds\_q\_plus\_2\_dim\_4\_odd\_q}）。
+  \item \textbf{Ball (2012) 素域 MDS 猜想（\lean{BallMDSConjecture}）}：形式化 MDS 穿孔（\lean{isMDS\_puncture}）、单形零和恒等式（\lean{ball\_simplex\_zero\_sum}）、$k \le p$ 及其对偶界（\lean{ball\_mds\_conjecture\_k\_le\_char}, \lean{ball\_mds\_conjecture\_dual\_high\_k}）和无条件素域 MDS 猜想（\lean{prime\_field\_mds\_conjecture}）。
+  \item \textbf{Ball--De~Beule (2012) 扩域界（\lean{BallDeBeuleMDS}）}：将行列式切线法推广至非素有限域上的 $2 \le k \le 2p - 2$ 及其对偶区间（\lean{ball\_de\_beule\_mds\_conjecture}, \lean{ball\_de\_beule\_mds\_conjecture\_dual}）。
+  \item \textbf{Fan (2026) 外积提升复形与线性于 $q$ 的世界前沿界（\lean{InclusionBallot}, \lean{ExteriorLiftingComplex}, \lean{ExteriorMatchingDescent}, \lean{ExteriorLiftingTheorems}, \lean{LocalMatchingTheorem}, \lean{LinearRangeMDS}）}：构造投票基与包含/上升算子在特征 $p$ 下的精确核（\lean{incLin\_ballotVec}, \lean{ker\_upLin\_eq\_range\_incLin}, \lean{ker\_incLin\_char\_eq\_range\_upLin}）；证明外积边界复形正合性（\lean{extBdry\_extBdry}, \lean{extBdry\_exact\_at\_zero}, \lean{extBdry\_exact\_pos}）；建立支撑修复与下层分解（\lean{lemma\_2\_4\_complement\_matching}, \lean{supported\_lower\_decomp\_arc}）；证明外积提升与局部匹配下降定理（\lean{exterior\_lifting}, \lean{exterior\_descent}, \lean{local\_matching\_theorem}）；最终无条件闭合奇特征 $k \le B(p,q)$ 及其对偶区间（\lean{theorem\_4\_3\_extension\_obstruction}, \lean{linear\_range\_mds\_conjecture}, \lean{linear\_range\_mds\_conjecture\_dual}）。
+\end{enumerate}
+
+\section{纯核公理合规审计}
+\label{sec:hygiene}
+
+全部 80 个活跃模块、根汇总文件 \lean{FiniteFieldFermat.lean} 及独立内嵌依赖 \lean{PermSlices/\br Weighted\br Fermat\br Bounds.lean}（157~KB，仅依赖 Mathlib）均通过严格的去注释源码审计：\lean{sorry}、\lean{admit}、\lean{axiom}、\lean{native\_decide}、\lean{unsafe}、\lean{implemented\_by}、\lean{extern}、\lean{partial}、\lean{sorryAx} 全部为 \textbf{0 次}，所有已验证定理严格且仅依赖标准 Lean~4 三公理 \lean{[propext, Classical.choice, Quot.sound]}。
+
+\end{document}

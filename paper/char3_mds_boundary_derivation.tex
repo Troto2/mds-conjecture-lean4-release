@@ -1,0 +1,495 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{charter}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!60!black]{hyperref}
+
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+\emergencystretch=2em
+\renewcommand{\_}{\textunderscore\allowbreak}
+\newcommand{\br}{\allowbreak}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{problem}[theorem]{Open Obligation}
+\newtheorem{counterexample}[theorem]{Verified Counterexample}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\Ver}{\operatorname{Ver}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\charF}{\operatorname{char}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\code}[1]{\textup{\texttt{\footnotesize #1}}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\title{\textbf{Exterior-Lifting Boundary Reduction, Quadric-Pairing Rigidity,\\and Route~2b Exclusion for the Characteristic-3 MDS Conjecture}\\[0.4em]
+\large A Step-by-Step Machine-Checked Derivation in Lean~4}
+
+\author{Zhengbiao Li\\
+\small Yellow River Conservancy Technical University\\
+\small \texttt{trototwice@outlook.com}}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We present the exact mathematical derivation underlying our Lean~4 formalization (\code{FiniteFieldFermat}, 80 modules, 77,751 lines, 1,120 verified theorems, zero \code{sorry}, axioms strictly \code{[propext, Classical.choice, Quot.sound]}) of the characteristic-3 boundary of the MDS conjecture beyond Xiang Fan's (2026) exterior-lifting bound $B(3, 3^h) = 3^{h-1} + 2$. Every definition, intermediate lemma, counterexample, and proof step in this paper mirrors the actual machine-checked derivation graph recorded in \code{theorem\_registry.sqlite} and verified in Lean~4. Starting from the boundary kernel witness at $k = B(3, 3^h) + 1 = 3^{h-1} + 3$ ($h \ge 3$, Stage~4), we trace:
+\begin{enumerate}
+    \item the unconditional closure of Link~2 ($T_1$) in characteristic~3 at $r = 3$ and $r = 4$ via Kneser square-grade and inclusion-exclusion identities, together with the sharp obstruction $\binom{6}{2} = 15 \equiv 0 \pmod 3$ at $r = 5$ (Stages~49--51);
+    \item the Veronese-2 twisted-cubic characterization ($\rk(\Ver_2) \le 7 \implies \text{RNC}$), the peeled $W_{\mathrm{ext}} \iff Q_x = 0$ bridge bypassing a verified $\F_{27}$ tangent counterexample, $3 \times 3$ Cauchy--Binet, and the 4-dimensional universal Pl\"ucker subspace $U_4^{\mathrm{univ}}$ (Stages~52--54);
+    \item the characteristic-3 $840 \to 8$ matching collapse, characteristic-free ($\charF \ne 2$) 7-arc $\PP^2$ and 8-arc $\PP^3$ $S_2$-rigidity, and the 9-arc dichotomy $\rk(\Ver_2) \in \{7\} \cup \{8, 9\}$ (Stages~55--56);
+    \item the 9-arc $3{,}780 \to 36$ pair-scalar collapse, exclusion of $\supp(c) \le 8$ at $\rk(\Ver_2) = 8$, and quadric-pairing rigidity closing Route~2a Step~2 for all parallel-$S_2$ solutions (Stages~57--58);
+    \item the unconditional characteristic-3 Route~2b exclusion at $\rk(\Ver_2) = 8$, $\supp(c) = 9$, proved by normalizing 4 points to the standard basis over a quadratic extension $K/F$, forming an orthogonal 5-point associative coordinate algebra (\code{Norm5}, \code{AlgParams}), killing the cubic invariant $T = 0$ in characteristic~3, and constructing three linearly independent quadrics \code{qTriple} forcing $\rk(\Ver_2) \le 7$ (Stage~59).
+\end{enumerate}
+Overall, Stage~4 establishes the general reduction of the characteristic-3 boundary $k = 3^{h-1} + 3$ ($h \ge 3$) to \code{Conjecture43B\_BoundaryKerVanishing} (at parameters $r = 3^{h-1} \ge 9$, $e = 3^{h-1} - 1 \ge 8$, $|X_1| = 3^h \ge 27$), while Stages~49--59 independently complete the reduction of the characteristic-3 $r = 3$ ($\PP^3$ 9-arc) Link~2 ($T_2$) problem to \code{IsParallelS2}; bridging from $r = 3$ to general $r = 3^{h-1} \ge 9$ remains open. We also document the standalone elementary closure of $k \in \{5, q-3\}$ over $\F_{3^h}$ ($h \ge 3$, Stage~48).
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction, Formal Scope, and Derivation Architecture}
+
+A $k$-dimensional linear code $C \subseteq \F_q^n$ is \emph{Maximum Distance Separable} (MDS) if its minimum Hamming distance attains the Singleton bound $n - k + 1$, equivalently if every $k$ columns of a generator matrix of $C$ are linearly independent (forming an \emph{$n$-arc} in $\PP^{k-1}(\F_q)$). The \emph{MDS conjecture} of Segre~\cite{Segre1955} predicts $n \le q + 1$ for $2 \le k \le q - 1$ whenever $q$ is odd.
+
+Our Lean~4 repository first formalizes the world state-of-the-art literature foundations (Track~2): Segre (1955)~\cite{Segre1955}, Ball (2012)~\cite{Ball2012} (prime fields $q = p$), Ball--De Beule (2012)~\cite{BallDeBeule2012} ($k \le 2p - 2$), and Xiang Fan (2026)~\cite{Fan2026} (\code{LinearRangeMDS::\br linear\_range\_mds\_conjecture}), which establishes $n \le q + 1$ in odd characteristic $p \ge 3$ for
+\[
+2 \le k \le B(p, q) := \left\lfloor \frac{(p-2)q + 6p - 10}{2p - 3} \right\rfloor
+\]
+and the dual range $q + 2 - B(p, q) \le k \le q - 1$. For $p = 3$ and $q = 3^h$ ($h \ge 3$),
+\[
+B(3, 3^h) = 3^{h-1} + 2,
+\]
+so the first open dimension strictly beyond Fan's bound is
+\[
+k = B(3, 3^h) + 1 = 3^{h-1} + 3 \qquad (h \ge 3).
+\]
+
+\subsection{The Eight-Step Verified Derivation Chain}
+
+The verified pipeline comprises the general Stage~4 boundary reduction together with the independent $r = 3$ ($\PP^3$ 9-arc) Link~2 ($T_2$) reduction:
+\begin{enumerate}
+    \item \textbf{General Boundary Witness Reduction (Stage~4)}: A hypothetical $(q+2)$-arc at $k = 3^{h-1} + 3$ ($q = 3^h$, $h \ge 3$) produces a nowhere-zero kernel element $x \in \ker(D_r^{(e)}(X_1))$ on a $|X_1|$-arc $X_1 \subset \PP^r(\F_{3^h})$ with $r = 3^{h-1} \ge 9$, $e = 3^{h-1} - 1 \ge 8$, and $|X_1| = 3^h \ge 27$ (e.g., $\ker(D_9^{(8)})$ on a 27-arc in $\PP^9(\F_{27})$ for $q = 27$), reducing $k = 3^{h-1} + 3$ to \code{Conjecture43B\_BoundaryKerVanishing} (Section~\ref{sec:stage4}).
+    \item \textbf{Link~2 ($T_1$) Closure (Stages~49--51)}: In characteristic~3, $\ker(D_3^{(2)}(X_0)) \subseteq S_2(X_0)$ unconditionally (and likewise at $r = 4$; at $r = 5$, $\binom{6}{2} \equiv 0 \pmod 3$ creates a sharp obstruction) (Section~\ref{sec:t1}).
+    \item \textbf{Veronese-2 Bridge, Peeled $W_{\mathrm{ext}}$, and Pl\"ucker $U_4^{\mathrm{univ}}$ (Stages~52--54)}: On a 9-arc in $\PP^3(F)$, $\rk(\Ver_2) \le 7 \implies$ twisted cubic; peeled $W_{\mathrm{ext}} \iff Q_x = 0$ bypasses a verified $\F_{27}$ 8-arc counterexample; Cauchy--Binet proves $Q_x = 0$ for $\Ver_2$ dependencies (Section~\ref{sec:ver2}).
+    \item \textbf{8-Arc $S_2$ Rigidity and 9-Arc Dichotomy (Stages~55--56)}: For $\charF(F) \ne 2$, $S_2(Y) \ne 0$ on an 8-arc $Y \subset \PP^3(F)$ iff $\Ver_2(Y)$ is linearly dependent; a 9-arc $X_0$ lies on a twisted cubic iff $\rk(\Ver_2(X_0)) = 7$, else $\rk(\Ver_2(X_0)) \in \{8, 9\}$ (Section~\ref{sec:s2-rigidity}).
+    \item \textbf{9-Arc $3{,}780 \to 36$ Collapse and $\supp \le 8$ Exclusion (Stage~57)}: On a 9-arc in characteristic~3, all $36 \times 105 = 3{,}780$ matching-difference equations of $D_3^{(2)}$ collapse to 36 pair equations, excluding any $\Ver_2$ dependence of support $\le 8$ at $\rk(\Ver_2) = 8$ (Section~\ref{sec:stage57-58}).
+    \item \textbf{Quadric-Pairing Rigidity — Route~2a Step~2 (Stage~58)}: For $\charF(F) \ne 2$, any $x$ satisfying \code{IsParallelS2} vanishes at $\rk(\Ver_2) = 9$ and has product form $x(C) = s \prod_{y \in C} c(y)$ at $\rk(\Ver_2) = 8$ (Section~\ref{sec:stage57-58}).
+    \item \textbf{5-Point Orthogonal Algebra — Route~2b Exclusion (Stage~59)}: In characteristic~3, a nowhere-zero ($\supp = 9$) $\Ver_2$ dependence at $\rk(\Ver_2) = 8$ cannot satisfy the $D_3^{(2)}$ determinant functional (Section~\ref{sec:stage59}).
+    \item \textbf{Standalone Dimension-5 Closure (Stage~48)}: Elementary closure of $k \in \{5, q-3\}$ for $q = 3^h \ge 27$ via two-point planar projections and three coordinate conics (Section~\ref{sec:stage48}).
+\end{enumerate}
+
+\begin{problem}[Remaining Open Obligations: $r = 3$ Step~1 and General-$r$ Bridge]\label{prob:step1}
+\begin{enumerate}
+    \item \textbf{$r = 3$ Link~2 ($T_2$) Route~2a Step~1}: For every 9-arc $X_0 \subset \PP^3(F)$ ($\charF(F) = 3$) with $\rk(\Ver_2(X_0)) \ge 8$, prove that every $x \in S_2(X_0) \cap \ker(D_3^{(2)}(X_0))$ satisfies \code{IsParallelS2} (Definition~\ref{def:parallel-s2}).
+    \item \textbf{General-$r$ Bridge ($r = 3 \to r = 3^{h-1}$)}: Lift Link~2 ($T_1$, bypassing the $r = 5$ obstruction $\binom{6}{2} \equiv 0 \pmod 3$, and $T_2$) or establish a dimension-descent bridge from the general Stage~4 parameters $(r, e, |X_1|) = (3^{h-1}, 3^{h-1}-1, 3^h)$ to $r = 3$.
+\end{enumerate}
+\end{problem}
+
+\section{Exterior-Lifting Operators and the Boundary Witness (Stage~4)}\label{sec:stage4}
+
+Let $F$ be a field, $r \ge 2$, and $X_0$ a finite index set with vector assignment $v : X_0 \to F^{r+1}$. We say $v$ is an \emph{arc on $X_0$} (\code{IsArcOn X\_0 v}) if every $(r+1)$-subset of $X_0$ maps to a linearly independent family in $F^{r+1}$. For each $r$-subset $C \subseteq X_0$, let $\alpha_C \in (F^{r+1})^*$ be a nonzero linear functional vanishing on $\{v_c : c \in C\}$ (in the determinant normalization, $\alpha_C(\xi) = \pm \det(v_{c_0}, \dots, v_{c_{r-1}}, \xi)$).
+
+\begin{definition}[Presented Matchings and Matching Difference]\label{def:matching-diff}
+A \emph{presented $t$-matching} $P : \operatorname{Fin} t \to X \times X$ (\code{IsPresentedMatching P}) is a sequence of $t$ pairwise disjoint ordered pairs $(a_i, b_i)$ with $a_i \ne b_i$, whose support is $\operatorname{supp}(P) = \bigcup_{i=0}^{t-1} \{a_i, b_i\}$. Given a function $f : \mathcal{P}(X) \to H$ into an additive abelian group $H$, its \emph{matching difference} is
+\[
+\operatorname{matchingDiff}(P, f) := \sum_{\varepsilon \in \{0,1\}^t} (-1)^{|\varepsilon|}\, f\big(\operatorname{transversal}(P, \varepsilon)\big),
+\]
+where $\operatorname{transversal}(P, \varepsilon) := \{ (P_i)_{\varepsilon_i} : i \in \operatorname{Fin} t \}$.
+\end{definition}
+
+The exterior-lifting boundary kernel condition $x \in \ker(D_r^{(e)}(X_0))$ asks that for every $e$-subset $U \subseteq X_0$ and every presented $r$-matching $P$ with $\operatorname{supp}(P) \subseteq X_0 \setminus U$,
+\begin{equation}\label{eq:ker-Dre}
+\operatorname{matchingDiff}\!\left(P,\; C \longmapsto x(C) \prod_{u \in U} \alpha_C(v_u)\right) = 0.
+\end{equation}
+
+\begin{definition}[Star-Tensor System $S_d(X_0)$ (\code{Stage4StarTensorReduction::\br StarTensorSystem})]\label{def:star-tensor}
+For $d \ge 1$, a function $x : \binom{X_0}{r} \to F$ satisfies \code{StarTensorSystem} ($d, X_0, \alpha, x$) (written $x \in S_d(X_0)$) if for every $(r-1)$-subset $A \subseteq X_0$ and every $d$-tuple $\xi_1, \dots, \xi_d \in F^{r+1}$,
+\begin{equation}\label{eq:star-tensor}
+\sum_{w \in X_0 \setminus A} x(A \cup \{w\}) \prod_{m=1}^{d} \alpha_{A \cup \{w\}}(\xi_m) = 0.
+\end{equation}
+\end{definition}
+
+A key structural property proved in \code{Stage4StarTensorReduction::\br star\_tensor\_zero\_leakage\_projection} (all fields, all $r \ge 2$, all $d \ge 1$) is that projecting from any $p \in X_0$ maps $x \in S_d(X_0)$ to $y_p(C') := x(C' \cup \{p\}) \in S_d(\pi_p(X_0 \setminus \{p\}))$ with zero leakage.
+
+\begin{proposition}[Stage~4 Boundary Reduction (\code{Stage4FanBoundary})]\label{prop:stage4}
+Let $q = 3^h$ with $h \ge 3$ and $k = B(3, 3^h) + 1 = 3^{h-1} + 3$.
+\begin{enumerate}
+    \item (\code{char3\_B\_plus\_one\_exact\_gap\_one}) The parameters satisfy $2p - 1 \le k$, $2k \le q + 3$, and the exact gap-1 identity $k - p = (q + 5 - 2k)(p - 2) + 1$.
+    \item (\code{extension\_obstruction\_boundary\_ker\_witness}) If there exists a $k$-dimensional MDS code $C \subseteq \F_q^{q+2}$, then there exist a subset $X_1$ of size $2(k-p) + (q+5-2k) + (p-2)$, an arc $w : X_1 \to \F_q^{k-p+1}$, hyperplane functionals $\alpha_B$, and a nowhere-zero function $x : \binom{X_1}{k-p} \to \F_q^\times$ solving~\eqref{eq:ker-Dre}.
+    \item (\code{mds\_conjecture\_char3\_B\_plus\_one\_from\_43B}) Consequently, \code{Conjecture43B\_BoundaryKerVanishing} (nonexistence of such a boundary witness) implies $n \le q + 1$ for every $k$-dimensional MDS code over $\F_{3^h}$ ($h \ge 3$).
+\end{enumerate}
+\end{proposition}
+
+\paragraph{Lean Proof Steps of Proposition~\ref{prop:stage4}(3).}
+Assuming for contradiction $n \ge q + 2$, choose a subset $S \subseteq \iota$ of cardinality $q + 2$ and puncture $C$ to $C_S$ via \code{isMDS\_puncture} and \code{PermSlices.\br WeightedFermatBounds.\br restrictLM}. Then $C_S$ is a $k$-dimensional MDS code of length $q + 2$, so \code{extension\_obstruction\_boundary\_ker\_witness} produces the boundary kernel witness contradicted by \code{Conjecture43B\_BoundaryKerVanishing}.
+
+
+\subsection{Complete Stage~4 Boundary Architecture: Peeling, Star-Tensor Lifting, Cremona--Castelnuovo, and $T_2$ Rigidity}
+
+Five supporting Stage~4 modules (\code{Stage4\br Peeling\br And\br Duality}, \code{Stage4\br Star\br Tensor\br Reduction}, \code{Stage4\br Castelnuovo\br Gluing}, \code{Stage4\br Cremona\br Castelnuovo}, and \code{Stage4T2Rigidity}; 3,834 lines, 64 public theorems) establish the complete characteristic-free and characteristic-3 reduction pipeline from $\ker(D_r^{(e)})$ to rational normal curves:
+\begin{enumerate}
+    \item \textbf{Peeling and Coboundary Duality (\code{Stage4\br Peeling\br And\br Duality})}: For $P \subseteq X_0$ of size $e - 1$, the peeled kernel $\code{peeledKernel}(v, \alpha, x, P)(C) := x(C) \prod_{p \in P} \alpha_C(v_p)$ maps $\ker(D_r^{(e)}(X_0))$ into $\ker(D_r^{(1)}(X_0 \setminus P))$ (\code{peeling\_Dr\_e\_to\_Dr\_1}) with cross-subset compatibility (\code{peeling\_cross\_subset\_compatibility}). On an arc $Y$, $\ker(D_r^{(1)}(Y))$ coincides with the dual-code annihilator (\code{theorem\_A\_ker\_Dr\_1\_iff\_dual\_code\_annihilator}), and in characteristic~3 the coboundary sum vanishes over every $(r+2)$-subset (\code{char3\_coboundary\_sum\_over\_r\_plus\_two\_eq\_zero}), driving \code{char3\_G3\_implies\_W\_exterior\_system}.
+    \item \textbf{Star-Tensor Projection and Peeling Lift (\code{Stage4\br Star\br Tensor\br Reduction})}: In addition to zero-leakage projection (\code{star\_tensor\_zero\_leakage\_projection}) and subset restriction (\code{star\_tensor\_zero\_leakage\_on\_subset}), peeling $S_1$ lifts automatically to $S_e$ for all $e \ge 1$ via symmetric multilinear spanning (\code{sym\_multilinear\_vanish\_of\_pair\_span}, \code{peeling\_S1\_lifts\_to\_Se}), while point-vanishing descends cleanly in dimension (\code{point\_vanishing\_projection\_to\_lower\_dim}).
+    \item \textbf{Castelnuovo RNC Gluing (\code{Stage4\br Castelnuovo\br Gluing})}: Any two rational normal curves agreeing on $r + 3$ points of an arc in $\PP^r(F)$ coincide (\code{castelnuovo\_rnc\_unique\_on\_r\_plus\_3}). Local RNC rigidity across peeled neighborhoods glues into a global RNC (\code{global\_rnc\_gluing\_from\_nonzero\_local\_rigidity}), immediately enforcing $|X_0| \le |F| + 1$ (\code{arc\_card\_le\_q\_plus\_one\_from\_link2\_nonzero}).
+    \item \textbf{Coordinate-Free Cremona--Castelnuovo (\code{Stage4\br Cremona\br Castelnuovo})}: Under simplex normalization (\code{exists\_simplex\_normalization\_of\_isArc}), lying on an RNC is equivalent to collinearity under the standard Cremona involution \code{cremonaInv} (\code{onRNC\_implies\_cremona\_collinear}, \code{cremona\_castelnuovo\_simplex\_equiv}, \code{cremona\_castelnuovo\_coord\_free}).
+    \item \textbf{Local-to-Global RNC and Planar $T_2$ Rigidity (\code{Stage4T2Rigidity})}: If every $(r+4)$-subset of an arc $S \subset \PP^r(F)$ lies on an RNC, then all of $S$ lies on an RNC (\code{local\_rnc\_implies\_global\_rnc}), yielding $|S| \le |F| + 1$ (\code{local\_rnc\_implies\_mds\_bound}). For $\PP^2(F)$ with $\charF(F) \ne 2$, any nonzero $S_2$-solution on a 6-arc forces the 6-arc onto a conic (\code{simplex\_S2\_P2\_six\_conic\_of\_nonzero}, \code{char\_ne\_two\_S2\_P2\_six\_implies\_onRNCOn}), directly closing the planar MDS bound (\code{char\_ne\_two\_local\_S2\_P2\_implies\_mds\_bound}).
+\end{enumerate}
+
+\section{\texorpdfstring{Link~2 ($T_1$) Closure at $r = 3, 4$ and the Sharp $r = 5$ Obstruction (Stages~49--51)}{Link 2 (T1) Closure at r = 3, 4 and the Sharp r = 5 Obstruction (Stages 49-51)}}\label{sec:t1}
+
+To pass from the exterior-lifting kernel~\eqref{eq:ker-Dre} to the star-tensor system~\eqref{eq:star-tensor}, Stage~49 introduces the dual linear forms on a $(2r+2)$-arc $Y \subset \PP^r(F)$:
+\[
+\operatorname{starForm}_Y(x, T)(z) := \sum_{\substack{C \in \binom{Y}{r} \\ T \subseteq C}} x(C)\,\alpha_C(z),
+\qquad
+\operatorname{disjForm}_Y(x, B)(z) := \sum_{C \in \binom{Y \setminus B}{r}} x(C)\,\alpha_C(z).
+\]
+By \code{starTensorSystem\_one\_iff\_starForm\_zero}, $x \in S_1(Y)$ is equivalent to $\operatorname{starForm}_Y(x, A) = 0$ for all $A \in \binom{Y}{r-1}$.
+
+\subsection{Step 1: Characteristic-3 $T_1$ Closure at $r = 3$ (Stage~49)}
+
+The proof of $\ker(D_3^{(2)}(X_0)) \subseteq S_2(X_0)$ proceeds through four machine-checked lemmas:
+\begin{enumerate}
+    \item \textbf{Kneser Square-Grade Identity} (\code{kneser\_square\_grade\_identity}): Relates $\operatorname{disjForm}$ and $\operatorname{starForm}$ across complementary $r$-subsets of a $(2r+2)$-set $Y$.
+    \item \textbf{Triple Inclusion-Exclusion} (\code{disjForm\_triple\_inclusion\_exclusion}): On $Y$ with $|Y| = 8$ ($r = 3$), expresses $\operatorname{disjForm}_Y(x, \{a,b,c\})$ in terms of star-forms on subsets of $\{a,b,c\}$.
+    \item \textbf{Char-3 Matching Kernel Constant-Sum} (\code{char3\_matching\_kernel\_powersetCard3\_const\_sum}): Over $\charF(F) = 3$, if $f : \binom{Z}{3} \to F$ ($|Z| \ge 6$) lies in the kernel of all 3-matching differences, its disjoint-sum satisfies the exterior annihilation needed for the $W$-exterior system.
+    \item \textbf{Affine $W$-System $\implies S_1$ and Peeling Lift}: Combining \code{W\_exterior\_system\_implies\_S1\_and\_neg\_lambda\_dim3} with peeling gives:
+\end{enumerate}
+
+\begin{theorem}[Stage~49: Unconditional $T_1$ Closure at $r = 3$]\label{thm:stage49}
+Over any field $F$ with $\charF(F) = 3$:
+\begin{enumerate}
+    \item (\code{char3\_ker\_D3\_1\_implies\_S1}) On an 8-arc $Y \subset \PP^3(F)$, every $z \in \ker(D_3^{(1)}(Y))$ lies in $S_1(Y)$.
+    \item (\code{char3\_ker\_D3\_2\_implies\_S2}) On a 9-arc $X_0 \subset \PP^3(F)$, every $x \in \ker(D_3^{(2)}(X_0))$ lies in $S_2(X_0)$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Step 2: General-$r$ Reduction, $r = 4$ Closure, and the Sharp $r = 5$ Obstruction (Stages~50--51)}
+
+Stage~50 generalizes the inclusion-exclusion and matching-kernel annihilation to arbitrary $r \ge 2$:
+\begin{itemize}
+    \item (\code{matchingDiff\_disjSum\_eq\_zero}, \code{char3\_matching\_kernel\_disjSum\_annihilated}) For any $r \ge 2$ and $\charF(F) = 3$, every $x \in \ker(D_r^{(1)}(Y))$ on a $(2r+2)$-arc satisfies that $K \mapsto \operatorname{starForm}_Y(x, K)$ lies in the $(r-1)$-matching kernel (\code{char3\_ker\_Dr\_1\_implies\_starForm\_matching\_kernel}).
+    \item (\code{abstract\_SK\_vanishing\_dim4}) At $r = 4$ ($|Y| = 10$), any abstract family $S : \binom{Y}{3} \to (F^5)^*$ vanishing on $K$ and annihilated by 3-matching differences vanishes identically whenever $(5 : F) \ne 0$. Since $5 \equiv 2 \ne 0 \pmod 3$, this closes $T_1$ unconditionally at $r = 4$ in characteristic~3 for all $e \ge 1$ (\code{char3\_ker\_D4\_1\_implies\_S1}, \code{char3\_ker\_D4\_e\_implies\_Se}, \code{char3\_ker\_D4\_3\_implies\_S3}).
+\end{itemize}
+
+Stage~51 determines the exact characteristic thresholds for general $r$:
+\begin{theorem}[Stage~51: Abstract Vanishing Thresholds]\label{thm:stage51}
+Let $F$ be an arbitrary field.
+\begin{enumerate}
+    \item (\code{abstract\_SK\_vanishing\_dim3\_all\_char}) At $r = 3$ ($|Y| = 8$), abstract $S_K$-vanishing holds in \emph{every} characteristic (via \code{pairwise\_agree\_vanish\_self\_eq\_zero\_no\_char}).
+    \item (\code{abstract\_T2\_vanishing}) For $r \ge 3$ on an $(r+3)$-arc $W \subset \PP^r(F)$, abstract $T_2$-vanishing holds whenever $((r+1)r : F) \ne 0$.
+    \item (\code{abstract\_SK\_vanishing\_dim5}) At $r = 5$ ($|Y| = 12$), abstract $S_K$-vanishing holds whenever $(30 : F) \ne 0$ (i.e.\ $\charF(F) \notin \{2, 3, 5\}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{counterexample}[\code{OBS\_R5\_CHAR3\_BINOM62}]\label{ce:r5}
+At $r = 5$ in characteristic~3, $\binom{6}{2} = 15 \equiv 0 \pmod 3$ causes the decoupled abstract $T_2$ system on an 8-arc in $\PP^5(\F_{27})$ to have $\dim \ker = 2$. Thus closing $r = 5$ in characteristic~3 cannot proceed via decoupled $T_2$ on 8-subsets.
+\end{counterexample}
+
+\section{\texorpdfstring{Veronese-2 Geometry, Peeled $W_{\mathrm{ext}} \iff Q_x = 0$, Cauchy--Binet, and Pl\"ucker $U_4^{\mathrm{univ}}$ (Stages~52--54)}{Veronese-2 Geometry, Peeled Wext <=> Qx = 0, Cauchy-Binet, and Plucker U4 (Stages 52-54)}}\label{sec:ver2}
+
+In $\PP^3(F)$, let $\code{SymPair4} = \{(i,j) \in \operatorname{Fin} 4 \times \operatorname{Fin} 4 : i \le j\}$ ($|\code{SymPair4}| = 10$, \code{symPair4\_card}). For $u \in F^4$, define the Veronese-2 vector $\operatorname{ver2Vec}(u)_{(i,j)} := u_i u_j$, the span $\operatorname{ver2Span}(S, v) := \Span_F\{\operatorname{ver2Vec}(v_s) : s \in S\} \subseteq F^{10}$, and the predicate \code{HasVer2Dep Y v} asserting a nontrivial linear dependence $\sum_{y \in Y} c_y \operatorname{ver2Vec}(v_y) = 0$.
+
+\subsection{Step 1: Twisted Cubic Characterization (Stage~52)}
+
+\begin{theorem}[Stage~52: Veronese-2 Rank $\le 7 \implies$ Twisted Cubic]\label{thm:stage52}
+Let $X_0$ be a 9-arc in $\PP^3(F)$ over any field $F$.
+\begin{enumerate}
+    \item (\code{ver2\_dep\_of\_all\_8subsets\_implies\_rank\_le\_7}) If every 8-subset $X_0 \setminus \{p\}$ satisfies \code{HasVer2Dep}, then $\rk(\Ver_2(X_0)) \le 7$.
+    \item (\code{ver2\_rank\_le\_7\_on\_9arc\_implies\_onRNCOn\_P3}) If $\rk(\Ver_2(X_0)) \le 7$, then $X_0$ lies on a rational normal twisted cubic (\code{OnRNCOn X\_0 v}).
+    \item (\code{ver2\_dep\_implies\_S2\_solution\_P3}) Conversely, any Veronese-2 dependence $c$ produces an explicit $S_2$-solution $x_c(C) = \prod_{y \in C} c_y$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Step 2: Counterexample \code{CE\_CHAR3\_8ARC\_TANGENT} and the Peeled $W_{\mathrm{ext}} \iff Q_x = 0$ Bridge (Stage~53)}
+
+When peeling $x \in \ker(D_3^{(2)}(X_0))$ from a 9-arc $X_0$ to an 8-arc $Y = X_0 \setminus \{p\}$ via $z_p(C) := x(C)\,\alpha_C(v_p)$, one obtains $z_p \in \ker(D_3^{(1)}(Y))$ with no-point-vanishing (\code{char3\_ker\_D3\_2\_peeled\_no\_point\_vanishing}). However, this peeled condition alone does \emph{not} force \code{HasVer2Dep Y v}:
+
+\begin{counterexample}[\code{CE\_CHAR3\_8ARC\_TANGENT}]\label{ce:8arc}
+Over $\F_{27}$ ($\charF = 3$), adjoining a tangent point to 7 points on a twisted cubic yields an 8-arc $Y \subset \PP^3(\F_{27})$ with $\rk(\Ver_2(Y)) = 8$ (no $\Ver_2$ dependence) and $\dim \ker(D_3^{(1)}(Y)) = 2$ satisfying no-point-vanishing. Crucially, $\ker(D_3^{(1)}(Y)) \cap W_{\mathrm{ext}}(Y) = 0$.
+\end{counterexample}
+
+To retain the extra constraint lost in naive $9 \to 8$ peeling, Stage~53 defines:
+\begin{align*}
+\code{WextSystem}(Y, \alpha, v, z) &: \quad \forall B \in \textstyle\binom{Y}{3},\ \forall u \in B,\quad \displaystyle\sum_{C \in \binom{Y \setminus B}{3}} z(C)\,\alpha_C(v_u) = 0, \\
+\ell_z(u) &:= \sum_{C \in \binom{Y}{3}} z(C)\,\alpha_C(u) \qquad (\code{totalLinearForm}), \\
+Q_x(u, w) &:= \sum_{C \in \binom{X_0}{3}} x(C)\,\alpha_C(u)\,\alpha_C(w) \qquad (\code{totalQuadForm}).
+\end{align*}
+
+\begin{theorem}[Stage~53: Exact Equivalences for $W_{\mathrm{ext}}$ and $Q_x = 0$]\label{thm:stage53}
+\begin{enumerate}
+    \item (\code{starTensor1\_Wext\_iff\_totalLinearForm\_eq\_zero}) If $\charF(F) \ne 2$, $Y$ is an arc with $|Y| \ge 4$, and $z \in S_1(Y)$, then $\code{WextSystem}(Y, \alpha, v, z) \iff \ell_z = 0$.
+    \item (\code{char\_ne\_three\_starTensor2\_implies\_totalQuadForm\_eq\_zero}) If $\charF(F) \ne 3$, every $x \in S_2(X_0)$ automatically satisfies $Q_x = 0$.
+    \item (\code{char3\_ker\_D3\_2\_peeled\_Wext\_iff\_totalQuadForm\_eq\_zero}) If $\charF(F) = 3$ and $X_0$ is a 9-arc with $x \in \ker(D_3^{(2)}(X_0))$, then all 9 peeled slices $z_p$ satisfy $\code{WextSystem}(X_0 \setminus \{p\})$ if and only if $Q_x = 0$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Step 3: $3 \times 3$ Cauchy--Binet and Universal Pl\"ucker $U_4^{\mathrm{univ}}$ (Stage~54)}
+
+Stage~54 establishes two characteristic-free engines for the determinant functionals \code{sortedDet3}:
+\begin{enumerate}
+    \item \textbf{$3 \times 3$ Cauchy--Binet} (\code{cauchy\_binet\_3x3}):
+    \[
+    \det\!\left(\sum_{y \in X_0} c_y A_{a,y} B_{b,y}\right)_{a,b \in \operatorname{Fin} 3} = \sum_{C \in \binom{X_0}{3}} \left(\prod_{y \in C} c_y\right) \det(A_C)\,\det(B_C).
+    \]
+    Consequently (\code{ver2\_dep\_implies\_totalQuadForm\_eq\_zero\_P3}), every Veronese-2 dependence $c$ on $X_0$ automatically yields $Q_{x_c} = 0$ in \emph{all} characteristics, including $\charF(F) = 3$.
+    \item \textbf{Universal Pl\"ucker Subspace $U_4^{\mathrm{univ}}$}: From the 5-term Grassmann--Pl\"ucker identity (\code{plucker\_five\_term\_identity}), each deleted point $p \in Y$ on an 8-arc generates \code{U4Gen Y v p} $\in S_1(Y) \cap W_{\mathrm{ext}}(Y)$ (\code{U4Gen\_solves\_S1\_and\_totalLinearForm\_eq\_zero}, \code{U4Gen\_mem\_Wext}). These 8 generators satisfy the 4-dimensional row-space relations $\sum_{p \in Y} f(v_p)\,\code{U4Gen}(Y, v, p) = 0$ (\code{U4Gen\_rowspace\_relation}), so their span $U_4^{\mathrm{univ}}(Y)$ has exact dimension~4 (\code{U4Univ\_finrank\_eq\_four}).
+\end{enumerate}
+
+\section{\texorpdfstring{Matching Collapse, 8-Arc $S_2$ Rigidity, and the 9-Arc Dichotomy (Stages~55--56)}{Matching Collapse, 8-Arc S2 Rigidity, and the 9-Arc Dichotomy (Stages 55-56)}}\label{sec:s2-rigidity}
+
+\subsection{Step 1: Characteristic-3 Matching Collapse on 7-Sets (Stage~55)}
+
+\begin{lemma}[Stage~55: 105-Matching Sign Collapse (\code{char3\_matchingDiff\_eq\_pm\_of\_zero\_pairSum})]\label{lem:char3-105}
+Let $\charF(F) = 3$, $|S| = 7$, and let $f : \binom{S}{3} \to F$ satisfy the zero pair-sum condition $\sum_{C \in \binom{S}{3},\, A \subseteq C} f(C) = 0$ for every 2-subset $A \subseteq S$. Then for any two presented 3-matchings $P, Q$ supported in $S$,
+\[
+\operatorname{matchingDiff}(P, f) = \pm \operatorname{matchingDiff}(Q, f).
+\]
+\end{lemma}
+
+Applying Lemma~\ref{lem:char3-105} to each of the 8 deleted 7-sets $Y \setminus \{p\}$ of an 8-arc $Y \subset \PP^3(F)$ collapses all $8 \times 105 = 840$ matching-difference equations of $D_3^{(1)}(Y)$ on $S_1(Y)$ to 8 point-indexed scalar equations (\code{char3\_S1\_D31\_collapse\_to\_eight\_scalars}).
+
+\subsection{Step 2: Characteristic-Free ($\charF \ne 2$) 7-Arc $\PP^2$ and 8-Arc $\PP^3$ $S_2$-Rigidity (Stages~55--56)}
+
+The proof of 8-arc $S_2$-rigidity in $\PP^3$ proceeds in three exact geometric steps (assuming $\charF(F) \ne 2$):
+\begin{enumerate}
+    \item \textbf{Simplex $5 \times 5$ Factorization in $\PP^2$} (\code{simplex\_M5\_det\_eq\_prod\_ver2\_minors}): Normalizing a 7-arc $P \subset \PP^2(F)$ into simplex coordinates $(a,b,c,d,e,f)$, the determinant of the $5 \times 5$ $S_2$-elimination matrix factors identically as the product of four Veronese-2 minors. When $\Span(\Ver_2(P)) = F^6$ (non-conic 7-arc), all four minors are nonzero, proving $S_2(P) = \Span\{x_c : c \in \ker(\Ver_2(P))\}$ (\code{char\_ne\_two\_S2\_P2\_seven\_eq\_span\_ver2}).
+    \item \textbf{Quadric Pencil Cone Bound in $\PP^3$} (\code{quadric\_pencil\_at\_most\_two\_cone\_vertices\_on\_8arc}): On an 8-arc $Y \subset \PP^3(F)$ with $\neg\code{HasVer2Dep}(Y, v)$, at most two points $p \in Y$ can project $Y \setminus \{p\}$ onto a conic in $\PP^2$ (\code{HasConicProj}).
+    \item \textbf{Zero-Leakage Projection Lift} (\code{char\_ne\_two\_S2\_P3\_eight\_implies\_ver2\_dep}): Projecting $x \in S_2(Y)$ from the at least 6 non-conic vertices $p \in Y$ yields $y_p \in S_2(\pi_p(Y \setminus \{p\})) = 0$, forcing $x = 0$.
+\end{enumerate}
+
+Stage~56 fuses this with the Track~1 Gale-duality and twisted-Veronese library:
+
+\begin{theorem}[Stage~56: 8-Arc TFAE and 9-Arc Veronese Dichotomy]\label{thm:stage56}
+\begin{enumerate}
+    \item (\code{char\_ne\_two\_8arc\_S2\_tfae}) Over any field $F$ with $\charF(F) \ne 2$ and any 8-arc $Y \subset \PP^3(F)$, the following are equivalent: (i) $S_2(Y) \ne 0$; (ii) $\code{HasVer2Dep}(Y, v)$; (iii) $\dim \ker(\Ver_2(Y)) = 1$; (iv) $\Ver_2(Y)$ admits a nowhere-zero linear dependence (equivalently, Gale self-duality in simplex form, \code{char\_ne\_two\_8arc\_simplex\_S2\_iff\_galeSelfDual}). Moreover, every $x \in S_2(Y)$ satisfies $Q_x = 0$ (\code{char\_ne\_two\_8arc\_S2\_implies\_canonical\_Q\_zero}).
+    \item (\code{nine\_arc\_onRNCOn\_iff\_ver2Span\_finrank\_eq\_seven}, \code{nine\_arc\_not\_onRNCOn\_ver2Span\_dichotomy}) Over \emph{any} field $F$, a 9-arc $X_0 \subset \PP^3(F)$ satisfies \code{OnRNCOn X\_0 v} if and only if $\rk(\Ver_2(X_0)) = 7$ (equivalently $\dim \ker(\Ver_2(X_0)) = 2$). Otherwise, $\rk(\Ver_2(X_0)) \in \{8, 9\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{counterexample}[\code{CE\_9ARC\_ELLIPTIC\_QUARTIC\_S2}]\label{ce:9arc}
+Over any field of $\charF \ne 2$ (verified on $\F_{27}, \F_{101}$), a 9-arc on an elliptic quartic $Q_1 \cap Q_2$ has $\rk(\Ver_2) = 8$ and $\dim S_2(X_0) = 1$ (spanned by $x_c$), yet $\ker(D_3^{(2)}(X_0)) = 0$. Thus $S_2$ alone cannot force \code{OnRNCOn}; the $D_3^{(2)}$ matching equations are essential to exclude $\rk(\Ver_2) = 8$.
+\end{counterexample}
+
+\section{\texorpdfstring{9-Arc $3{,}780 \to 36$ Collapse and Quadric-Pairing Rigidity (Stages~57--58)}{9-Arc 3,780 to 36 Collapse and Quadric-Pairing Rigidity (Stages 57-58)}}\label{sec:stage57-58}
+
+\subsection{Step 1: $3{,}780 \to 36$ Collapse and $\supp(c) \le 8$ Exclusion (Stage~57)}
+
+For any $x \in S_2(X_0)$ on a 9-arc $X_0 \subset \PP^3(F)$ and any 2-subset $U \subseteq X_0$, the function $f_U(C) := x(C) \prod_{u \in U} \alpha_C(v_u)$ on the 7-set $X_0 \setminus U$ satisfies the zero pair-sum condition (\code{starTensor2\_pair\_prod\_zero\_pairSum}). Applying Lemma~\ref{lem:char3-105} in characteristic~3 gives:
+
+\begin{theorem}[Stage~57: Pair-Scalar Collapse and Small-Support Exclusion]\label{thm:stage57}
+Let $\charF(F) = 3$ and let $X_0 \subset \PP^3(F)$ be a 9-arc.
+\begin{enumerate}
+    \item (\code{char3\_9arc\_S2\_D32\_collapse\_to\_36\_pairs}) For $x \in S_2(X_0)$, all $36 \times 105 = 3{,}780$ matching-difference equations of $D_3^{(2)}(X_0)$ hold if and only if one arbitrary presented 3-matching vanishes on each of the $\binom{9}{2} = 36$ pairs $U \subseteq X_0$.
+    \item (\code{char3\_9arc\_rho8\_supp\_le\_8\_excluded}) If $\rk(\Ver_2(X_0)) = 8$ and $c$ is a nonzero $\Ver_2$ dependence on $X_0$ with $|\supp(c)| \le 8$, then the rank-1 solution $x_c(C) = \prod_{y \in C} c_y$ does \emph{not} lie in $\ker(D_3^{(2)}(X_0))$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Step 2: \code{IsParallelS2} and Quadric-Pairing Rigidity — Route~2a Step~2 (Stage~58)}
+
+\begin{definition}[Parallel $S_2$ (\code{Stage58::\br IsParallelS2})]\label{def:parallel-s2}
+Let $X_0 \subset \PP^3(F)$ be a 9-arc and $x : \binom{X_0}{3} \to F$. We say $x$ satisfies \code{IsParallelS2 X\_0 v x} if for every distinct pair $a, b \in X_0$ and every linear functional $\ell \in (F^4)^*$ with $\ell(v_a) = \ell(v_b) = 0$,
+\begin{equation}\label{eq:parallel-s2}
+\sum_{w \in X_0 \setminus \{a, b\}} x(\{a, b, w\})\,\ell(v_w)\,v_w = 0 \quad \text{in } F^4.
+\end{equation}
+\end{definition}
+
+Stage~58 proves Route~2a Step~2 unconditionally for every field with $\charF(F) \ne 2$ in four exact steps:
+\begin{enumerate}
+    \item \textbf{Symmetric 2-Tensor Localization} (\code{parallelS2\_implies\_B\_in\_sym2\_pair}): On any arc $X_0 \subset \PP^3(F)$ ($|X_0| \ge 4$), equation~\eqref{eq:parallel-s2} forces the symmetric 2-tensor $B_{a,b} := \sum_{w \in X_0 \setminus \{a,b\}} x(\{a,b,w\})\,v_w \otimes v_w$ to lie in $\Sym^2(\Span(v_a, v_b))$, i.e., there exist $\alpha, \beta, \gamma \in F$ such that
+    \[
+    B_{a,b} = \alpha\, v_a \otimes v_a + \beta\,(v_a \otimes v_b + v_b \otimes v_a) + \gamma\, v_b \otimes v_b.
+    \]
+    \item \textbf{Quadric Pairing Kills $\beta$} (\code{parallelS2\_\br quadric\_\br pairing\_\br ver2Dep}): Let $M \in \Sym_4(F)$ be any symmetric matrix representing a quadric vanishing on $X_0$ ($v_w^\top M v_w = 0$ for all $w \in X_0$) that is non-isotropic on $(a, b)$ ($v_a^\top M v_b \ne 0$). Pairing $M$ with $B_{a,b}$ gives $0 = 2\beta\,(v_a^\top M v_b)$. Since $\charF(F) \ne 2$, $\beta = 0$, so setting $d_a := -\alpha$, $d_b := -\gamma$, and $d_w := x(\{a,b,w\})$ ($w \ne a, b$) yields a Veronese-2 linear dependence $\sum_{w \in X_0} d_w\, v_w \otimes v_w = 0$!
+    \item \textbf{Existence of Non-Isotropic Vanishing Quadrics}: By \code{finrank\_ker\_quadEvalMap}, the kernel dimension $\dim \ker(\code{quadEvalMap})$ equals $10 - \rk(\Ver_2(X_0))$. At $\rk(\Ver_2) = 9$, the unique nonzero quadric $M$ cannot vanish bilinearly on all three pairs of a triple (\code{nonzero\_quadric\_not\_all\_isotropic\_on\_triple}); at $\rk(\Ver_2) = 8$, the pencil of vanishing quadrics contains a non-polar quadric at every vertex $a \in X_0$ (\code{rk8\_exists\_nonpolar\_quadric\_at}).
+    \item \textbf{Route~2a Step~2 Closure}: Combining Steps 1--3 yields:
+\end{enumerate}
+
+\begin{theorem}[Stage~58: Route~2a Step~2 Closure]\label{thm:stage58}
+Let $\charF(F) \ne 2$, $X_0 \subset \PP^3(F)$ a 9-arc, and suppose \code{IsParallelS2 X\_0 v x}.
+\begin{enumerate}
+    \item (\code{char\_ne\_two\_9arc\_rk9\_parallelS2\_eq\_zero}) If $\rk(\Ver_2(X_0)) = 9$, then $x(C) = 0$ for all $C \in \binom{X_0}{3}$.
+    \item (\code{char\_ne\_two\_9arc\_rk8\_parallelS2\_eq\_span\_ver2}) If $\rk(\Ver_2(X_0)) = 8$, then there exist a nonzero Veronese-2 dependence $c : X_0 \to F$ and a scalar $s \in F$ such that $x(C) = s \prod_{y \in C} c(y)$ for all $C \in \binom{X_0}{3}$.
+\end{enumerate}
+\end{theorem}
+
+\section{Unconditional Route~2b Exclusion at $\supp = 9$ via 5-Point Orthogonal Algebra (Stage~59)}\label{sec:stage59}
+
+By Theorems~\ref{thm:stage57} and~\ref{thm:stage58}, to exclude $\rk(\Ver_2(X_0)) = 8$ completely once \code{IsParallelS2} holds, it remains only to rule out a \emph{nowhere-zero} ($\supp(c) = 9$) Veronese-2 dependence $c$ on a 9-arc $X_0 \subset \PP^3(F)$ ($\charF(F) = 3$) whose rank-1 solution $x_c(C) = \prod_{y \in C} c(y)$ lies in $\ker(D_3^{(2)}(X_0))$. Stage~59 (\code{Stage59\br Char3NineArc\br Route2b\br Exclusion}, 2,779 lines, 76 public declarations) proves this unconditionally in five exact algebraic steps.
+
+\begin{theorem}[Stage~59: Unconditional Route~2b Exclusion (\code{char3\_dim3\_9arc\_rk8\_supp9\_R2b\_detFunctional})]\label{thm:stage59}
+Let $F$ be a field with $\charF(F) = 3$, let $X_0 \subset \PP^3(F)$ be a 9-arc with $\rk(\Ver_2(X_0)) = 8$, and let $\alpha_C = \pm \code{detFunctional}(v, C)$. Then there does \emph{not} exist a nowhere-zero Veronese-2 dependence $c : X_0 \to F^\times$ whose product function $x_c(C) = \prod_{y \in C} c(y)$ satisfies the $D_3^{(2)}(X_0)$ matching-difference equations.
+\end{theorem}
+
+\paragraph{Exact Five-Step Derivation in Lean~4.}
+\begin{enumerate}
+    \item \textbf{Quadratic Base Change and 4-Basis / 5-Point Normalization (\code{Norm5})}:
+    Partition $X_0 = \{e_0, e_1, e_2, e_3\} \sqcup \{q_0, q_1, q_2, q_3, q_4\}$. Passing to a finite field extension $K/F$ (containing square roots of the ratios $-c(e_m)/c(e_0)$; base change satisfies $\rk_F(\Ver_2) \le \rk_K(\Ver_2)$ by \code{finrank\_ver2Span\_le\_baseChange}), apply $A \in \GL_4(K)$ (\code{finrank\_ver2Span\_mulVec\_eq}) and vertex rescalings (\code{ver2Span\_smul\_eq}) so that $e_0, e_1, e_2, e_3$ become the standard basis of $K^4$ with weights $c(e_m) = -1$, while the five remaining points $p_0, \dots, p_4 \in (K^\times)^4$ carry weights $d_0, \dots, d_4 \in K^\times$ satisfying:
+    \begin{align*}
+    \sum_{k=0}^4 d_k\, p_{k,m} &= 0, &
+    \sum_{k=0}^4 d_k\, p_{k,m} p_{k,n} &= \delta_{mn} \qquad (m, n \in \operatorname{Fin} 4),
+    \end{align*}
+    together with $\gamma := \sum_{k=0}^4 d_k \ne 0$. Evaluating the $D_3^{(2)}$ matching-difference equations on pairs $\{q_i, q_j\}$ against the 3-matching $((e_0,e_1), (e_2,e_3), (q_a,q_b))$ (\code{sum\_bool3\_matching\_eq\_psiForm}) yields the $(01|23)$ pairing identity
+    \begin{equation}\label{eq:norm5-psi}
+    d_a\,\Psi(p_a; p_i, p_j) = d_b\,\Psi(p_b; p_i, p_j) \qquad (\forall \text{ distinct } i, j, a, b \in \operatorname{Fin} 5),
+    \end{equation}
+    where $\Psi(z; u, w) := (z_1 u_3 - z_3 u_1)(z_1 w_3 - z_3 w_1) - (z_1 u_2 - z_2 u_1)(z_1 w_2 - z_2 w_1) - (z_0 u_3 - z_3 u_0)(z_0 w_3 - z_3 w_0) + (z_0 u_2 - z_2 u_0)(z_0 w_2 - z_2 w_0)$ (\code{psiForm}). This packages the configuration into \code{Norm5 K}.
+
+    \item \textbf{5-Dimensional Orthogonal Coordinate Algebra (\code{Norm5.toAlgParams})}:
+    Form the $5 \times 5$ basis matrix $B := [1 \mid p]$ (\code{basisMat}, with $B_{k,0} = 1$, $B_{k,m+1} = p_{k,m}$). The Veronese-2 orthogonality equations read
+    \[
+    B^\top \operatorname{diag}(d)\, B = \operatorname{diag}(\gamma, 1, 1, 1, 1) \qquad (\code{basisMat\_transpose\_mul\_diag\_mul\_basisMat}).
+    \]
+    Hence $B$ is invertible with explicit inverse $B^{-1} = \operatorname{diag}(\gamma^{-1}, 1, 1, 1, 1)\, B^\top \operatorname{diag}(d)$ (\code{coordMat\_mul\_basisMat}). Expanding pointwise products of columns of $B$ in the basis $B$ (\code{coords\_mul\_basis}) equips $K^5$ with structure constants $(X_{ij}, T_m, S_m, g)$ ($g = \gamma^{-1} \ne 0$), where for any permutation $\{a,b,c,d\} = \{0,1,2,3\}$,
+    \[
+    T_d = \sum_{k=0}^4 d_k\, p_{k,a} p_{k,b} p_{k,c} \qquad (\code{T\_eq\_triple}).
+    \]
+    Associativity of pointwise multiplication in $K^5$ gives \code{hAssoc}, and translating~\eqref{eq:norm5-psi} into the moment tensor \code{Rmat} (\code{Rmat\_bilin\_off\_diag}) gives \code{hPP1}, constructing an instance of \code{AlgParams K}.
+
+    \item \textbf{Characteristic-3 Algebraic Kill (\code{AlgParams.t\_eq\_zero})}:
+    Using only $\charF(K) = 3$, $g \ne 0$, \code{hAssoc}, and \code{hPP1}, a six-step polynomial elimination forces
+    \[
+    T_u = 0 \qquad \text{for all } u \in \operatorname{Fin} 4 \qquad (\code{Norm5.t\_eq\_zero}).
+    \]
+
+    \item \textbf{Bilinear Collapse and Cyclic Identity}:
+    Substituting $T = 0$ into \code{coords\_mul\_basis} collapses every off-diagonal product to a linear combination (\code{prod\_eq\_linear\_of\_t\_zero}):
+    \[
+    p_{k,r}\, p_{k,s} = X_{rs}\, p_{k,r} + X_{sr}\, p_{k,s} \qquad (r \ne s,\; k \in \operatorname{Fin} 5),
+    \]
+    with $X_{rs} \ne 0$ (\code{X\_ne\_zero}) and the cyclic triple identity (\code{cyclic\_triple\_eq\_zero}):
+    \[
+    X_{ab} X_{bc} X_{ca} + X_{ac} X_{cb} X_{ba} = 0 \qquad \big((a,b,c) \in \{(0,1,2), (0,1,3), (0,2,3)\}\big).
+    \]
+
+    \item \textbf{Three Linearly Independent Quadrics (\code{qTriple}) and Rank Contradiction}:
+    For each triple $(a,b,c) \in \{(0,1,2), (0,1,3), (0,2,3)\}$, define the explicit quadratic form (\code{qTriple}):
+    \[
+    Q_{abc}(x_0, x_1, x_2, x_3) := X_{ac} X_{bc}\, x_a x_b - X_{ab} X_{bc}\, x_a x_c - X_{ac} X_{ba}\, x_b x_c.
+    \]
+    Each $Q_{abc}$ contains only off-diagonal monomials, so it vanishes on all four standard basis vectors $e_0, \dots, e_3$ (\code{qTriple\_eval\_std}). By Step~4, $Q_{abc}(p_k) = 0$ for all $k \in \operatorname{Fin} 5$ (\code{qTriple\_eval\_p}). Since the three triples have triangular leading monomials $(x_0 x_1, x_0 x_2, x_1 x_2)$ with nonzero coefficients $X_{rs} \ne 0$, the three quadrics $Q_{012}, Q_{013}, Q_{023}$ are linearly independent in $(\Sym^2(K^4))^*$ (\code{qTriples\_linearIndependent}). Hence (\code{finrank\_ver2Span\_le\_of\_three\_quadrics}, \code{norm5\_ver2Span\_finrank\_le\_seven}):
+    \[
+    \rk_F(\Ver_2(X_0)) \le \rk_K(\Ver_2(X_0)) \le 10 - 3 = 7,
+    \]
+    contradicting $\rk_F(\Ver_2(X_0)) = 8$.
+\end{enumerate}
+
+Plugging Theorem~\ref{thm:stage59} into Stage~58's master bridge eliminates Route~2b completely:
+
+\begin{corollary}[Stage~59 Master Reduction (\code{char3\_dim3\_9arc\_onRNC\_from\_parallelS2}, \code{char3\_dim3\_T2\_from\_parallelS2})]\label{cor:master}
+Let $F$ be a finite field of characteristic~3 and $X_0 \subset \PP^3(F)$ an arc with $|X_0| \ge 9$ supporting a nonzero $x \in \ker(D_3^{(2)}(X_0))$ under determinant functionals. If every 9-subset $S \subseteq X_0$ with $\rk(\Ver_2(S)) \ge 8$ and $x \in S_2(S)$ satisfies \code{IsParallelS2 S v x}, then \code{OnRNCOn X\_0 v} and $|X_0| \le |F| + 1$.
+\end{corollary}
+
+\section{Elementary Characteristic-3 Dimension-5 MDS Closure (Stage~48) and Registry Metrics}\label{sec:stage48}
+
+Over $\F_9$, Glynn's 10-arc $\{(1, t, t^2, t^3, t^4 + \delta t^6)\}$ gives a $(q+1)$-arc in $\PP^4(\F_9)$ not lying on a rational normal curve (\code{CE\_GLYNN\_F9\_10ARC}). Within Fan's range ($5 \le B(3, 3^h)$ for $h \ge 3$), Stage~48 (\code{Stage48\br Char3Dim5\br MDSClosure}, 2,648 lines) gives an independent, purely elementary proof of the MDS bound $n \le q + 1$ for $k = 5$ and $q = 3^h \ge 27$:
+\begin{enumerate}
+    \item \textbf{Planar Conic Uniqueness} (\code{planar\_arc\_conic\_unique\_of\_five}): On a planar arc in $\PP^2(K)$, any two nonzero ternary quadratic forms (\code{QuadForm3}) vanishing on at least 5 common points are scalar multiples.
+    \item \textbf{Two Cubics Extract a Conic} (\code{planar\_arc\_two\_cubics\_extract\_conic} $\to$ \code{planar\_arc\_universal\_conic\_of\_pointwise\_almost\_conic}): On a planar arc of size $\ge 10$, two cubic relations extract a conic, and pointwise almost-conicity upgrades to a universal conic.
+    \item \textbf{Two-Point Projection in $\PP^4(\F_{3^h})$} (\code{char3\_dim5\_two\_point\_projection\_conic}): For a hypothetical $(q+2)$-arc in $\PP^4(K)$ ($\charF K = 3$, $|K| \ge 10$), projecting from any two points produces a planar arc lying on a conic.
+    \item \textbf{Three Coordinate Conics Contradiction} (\code{no\_mds\_q\_plus\_2\_dim5\_of\_three\_coord\_conics}): Three projected coordinate conics contradict $|X| = q + 2$, proving \code{mds\_conjecture\_char3\_dim5}, its dual \code{mds\_conjecture\_char3\_codim5}, and \code{mds\_conjecture\_char3\_dim5\_of\_pow\_ge\_three} ($k \in \{5, q-3\}$ for all $q = 3^h$, $h \ge 3$).
+\end{enumerate}
+
+\subsection{Lean~4 Registry Metrics and Exact Cross-Reference}
+
+All theorems in this paper are recorded in \code{theorem\_registry.sqlite} and compiled under \code{leanprover/lean4:v4.36.0} with zero \code{sorry}, zero \code{admit}, zero \code{native\_decide}, zero custom \code{axiom}, zero \code{unsafe}, and zero warnings.
+
+\begin{table}[htbp]
+\centering
+\caption{Verified Repository Metrics from \code{theorem\_registry.sqlite} (80 Modules, 77,751 Lines, 1,120 Public Theorems, 313 Public Definitions).}
+\label{tab:metrics}
+\begin{tabularx}{\textwidth}{@{}Lrrr@{}}
+\toprule
+\textbf{Category} & \textbf{Modules} & \textbf{Lines} & \textbf{Public Theorems} \\
+\midrule
+1. Classic MDS Closures (Segre, Ball, Ball--De Beule, Fan) & 12 & 15,453 & 221 \\
+2. Twisted Veronese \& $G_2$ Gluing & 10 & 5,770 & 110 \\
+3. Twisted Curves \& Cubic Rigidity & 4 & 3,063 & 67 \\
+4. Segre--Hasse, Lucas Tower \& $G_4$ & 8 & 5,690 & 99 \\
+5. Glynn \& Twisted Families & 3 & 1,579 & 27 \\
+6. Fan Boundary, Star-Tensor, $T_1$ \& $T_2$ (Stages 4, 49--59) & 16 & 19,570 & 226 \\
+7. Early Stages (Dim-3, Dim-4, Dim-5, Syzygy) & 6 & 5,950 & 100 \\
+8. Coding Theory \& Algebraic Foundations & 21 & 20,676 & 270 \\
+\midrule
+\textbf{Total} & \textbf{80} & \textbf{77,751} & \textbf{1,120} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact Step-by-Step Cross-Reference to Lean~4 Modules and Verified Identifiers.}
+\label{tab:xref}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.5cm}L@{}}
+\toprule
+\textbf{Derivation Step} & \textbf{Lean Module} & \textbf{Verified Identifiers} \\
+\midrule
+Fan Bound & \code{LinearRangeMDS} & \code{linear\_range\_mds\_conjecture} \\
+Stage~4 Witness & \code{Stage4\br FanBoundary} & \code{extension\_obstruction\_boundary\_ker\_witness}, \code{mds\_conjecture\_char3\_B\_plus\_one\_from\_43B} \\
+Dim-5 Char-3 & \code{Stage48\br Char3Dim5\br MDSClosure} & \code{char3\_dim5\_two\_point\_projection\_conic}, \code{mds\_conjecture\_char3\_dim5\_of\_pow\_ge\_three} \\
+$T_1$ at $r=3$ & \code{Stage49\br Char3T1\br Closure} & \code{kneser\_square\_grade\_identity}, \code{char3\_ker\_D3\_1\_implies\_S1}, \code{char3\_ker\_D3\_2\_implies\_S2} \\
+$T_1$ at $r=4$, all-$r$ & \code{Stage50\br Char3GeneralRT1\br Closure} & \code{char3\_ker\_Dr\_1\_implies\_starForm\_matching\_kernel}, \code{abstract\_SK\_vanishing\_dim4}, \code{char3\_ker\_D4\_e\_implies\_Se} \\
+Abstract $S_k$ & \code{Stage51\br GeneralR\br AbstractSK\br Vanishing} & \code{abstract\_SK\_vanishing\_dim3\_all\_char}, \code{abstract\_T2\_vanishing}, \code{abstract\_SK\_vanishing\_dim5} \\
+$\Ver_2 \le 7 \Rightarrow$ RNC & \code{Stage52\br Char3Dim3\br T2Veronese\br Bridge} & \code{ver2\_dep\_of\_all\_8subsets\_implies\_rank\_le\_7}, \code{ver2\_rank\_le\_7\_on\_9arc\_implies\_onRNCOn\_P3} \\
+$W_{\mathrm{ext}} \iff Q_x=0$ & \code{Stage53\br Char3Dim3\br WextAndQZero\br Bridge} & \code{starTensor1\_Wext\_iff\_totalLinearForm\_eq\_zero}, \code{char3\_ker\_D3\_2\_peeled\_Wext\_iff\_totalQuadForm\_eq\_zero} \\
+Cauchy--Binet, $U_4$ & \code{Stage54\br Char3Dim3\br PluckerU4\br AndCauchyBinetQZero} & \code{cauchy\_binet\_3x3}, \code{ver2\_dep\_implies\_totalQuadForm\_eq\_zero\_P3}, \code{U4Univ\_finrank\_eq\_four} \\
+8-Arc $S_2$ & \code{Stage55\br Char3Dim3\br MatchingCollapse\br AndS2Rigidity} & \code{char3\_matchingDiff\_eq\_pm\_of\_zero\_pairSum}, \code{simplex\_M5\_det\_eq\_prod\_ver2\_minors}, \code{char\_ne\_two\_S2\_P3\_eight\_implies\_ver2\_dep} \\
+Fusion & \code{Stage56\br CrossTrack\br FusionTheorems} & \code{char\_ne\_two\_8arc\_S2\_tfae}, \code{nine\_arc\_onRNCOn\_iff\_ver2Span\_finrank\_eq\_seven} \\
+9-Arc Collapse & \code{Stage57\br Char3NineArc\br CollapseAnd\br Route2Bridge} & \code{char3\_9arc\_S2\_D32\_collapse\_to\_36\_pairs}, \code{char3\_9arc\_rho8\_supp\_le\_8\_excluded} \\
+Route~2a Step~2 & \code{Stage58\br NineArc\br QuadricPairing\br AndRoute2aReduction} & \code{IsParallelS2}, \code{parallelS2\_quadric\_pairing\_ver2Dep}, \code{char\_ne\_two\_9arc\_rk9\_parallelS2\_eq\_zero}, \code{char\_ne\_two\_9arc\_rk8\_parallelS2\_eq\_span\_ver2} \\
+Route~2b, Master & \code{Stage59\br Char3NineArc\br Route2b\br Exclusion} & \code{Norm5}, \code{AlgParams.t\_eq\_zero}, \code{qTriples\_linearIndependent}, \code{char3\_dim3\_9arc\_rk8\_supp9\_R2b\_detFunctional}, \code{char3\_dim3\_T2\_from\_parallelS2} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+
+\begin{thebibliography}{9}
+
+\bibitem{Segre1955}
+B.~Segre,
+\emph{Ovals in a finite projective plane},
+Canadian Journal of Mathematics \textbf{7} (1955), 414--416.
+
+\bibitem{Ball2012}
+S.~Ball,
+\emph{On sets of vectors of a finite vector space in which every subset of basis size is a basis},
+Journal of the European Mathematical Society \textbf{14} (2012), no.~3, 733--748.
+
+\bibitem{BallDeBeule2012}
+S.~Ball and J.~De~Beule,
+\emph{On sets of vectors of a finite vector space in which every subset of basis size is a basis II},
+Designs, Codes and Cryptography \textbf{65} (2012), no.~1--2, 5--14.
+
+\bibitem{Fan2026}
+X.~Fan,
+\emph{A linear-in-$q$ range of dimensions for the MDS conjecture over $\F_q$ in odd characteristic},
+arXiv:2610.03740 (2026). \url{https://arxiv.org/abs/2610.03740}
+
+
+\end{thebibliography}
+
+\end{document}

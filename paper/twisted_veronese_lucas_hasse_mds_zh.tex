@@ -1,0 +1,361 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{babel}
+\babelprovide[import, main]{chinese}
+\babelfont{rm}{Noto Serif CJK SC}
+\babelfont{sf}{Noto Sans CJK SC}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs,array,longtable}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={有限域 MDS 码的扭曲 Veronese 几何、Frobenius-Glynn 障碍、Lucas-Hasse 对偶塔与高维 (1,sigma)-超曲面消元},
+  pdfauthor={李政标}
+}
+
+\renewcommand{\_}{\textunderscore\allowbreak}
+\newcommand{\br}{\allowbreak}
+\newcommand{\lean}[1]{\texttt{\footnotesize #1}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Ver}{\mathrm{Ver}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\kerop}{\operatorname{ker}}
+\newcommand{\id}{\mathrm{id}}
+
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{注记}
+
+\setlength{\emergencystretch}{3.5em}\sloppy
+\linespread{1.15}
+
+\title{\textbf{有限域 MDS 码的扭曲 Veronese 几何、Frobenius--Glynn 障碍、\\
+Lucas--Hasse 对偶塔与高维 $(1,\sigma)$-超曲面消元}\\[0.4em]
+\large 基于定理数据库与 Lean~4 推导的数学论证（Stages~14--47）}
+
+\author{李政标\\
+\small 黄河水利职业技术大学\\
+\small \texttt{trototwice@outlook.com}}
+\date{2026年12月}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文给出我们在 Lean~4 中围绕奇特征扩域 MDS 猜想所形式化的 Frobenius 扭曲几何与代数-组合框架的自洽数学推导，完整覆盖 23 个活跃模块（Stages~14--47，共 16,578 行代码、314 条机器验证公开定理、0 处 \lean{sorry}、0 条自定义公理，全部经 \lean{theorem\_registry.sqlite} 审计核验）。以奇 $q$（$q \ge 5$）情形下 $\PP^3(\F_q)$ MDS 猜想的无条件初等闭合（\lean{Stage14\br Odd\br QP3\br MDSClosure}）为起点，本文系统展开面向奇特征扩域 $\F_{p^h}$ 开放中段的五大核心支柱：
+\begin{enumerate}
+  \item \emph{扭曲 Veronese 几何与提升障碍}（Stages~15--22, 32, 35）：建立 $\sigma$-扭曲 Gale 自对偶与 $\kerop(\Ver_{1,\sigma})$ 中处处非零依赖的等价性，证明单步与多步弧提升到对偶扩展点的精确对偶障碍定理、$\PP^1$ 交比不动子域刚性、行列式交比判据与显式切线权重、有理正规曲线（RNC）秩相变、三投影粘合及扰动 RNC 排除定理。
+  \item \emph{广义 Glynn--Frobenius 族与 $\F_{25}$ 退化定理}（Stages~25--26, 31）：建立单项式弧秩界，证明满足 $1 + c\sigma(c) = 0$ 的广义 Glynn 弧在 $\sigma$-扭曲下具有均匀全 1 依赖却逃逸经典 $\sigma = \id$ 依赖，并在纯核内构造 $\F_{25}$ 严格证明 $r=4$ 射影族在 $\PP^8(\F_{25})$ 中退化为非弧。
+  \item \emph{Hasse 切线二分与全阶 Lucas--Hasse 对偶塔}（Stages~34, 36--37, 40--41）：以任意阶 Hasse--Schmidt 方向导数克服特征 $p$ 普通导数退化，建立反对称 Segre--Hasse 上循环、Galois 聚合对偶子空间、素数幂圆锥缺陷三元组的 Pascal 对合塔，以及全阶 Pascal 半不变量三重积定律（含 4 阶判别式与 5 阶三次半不变量）及其向 MDS 码的桥接。
+  \item \emph{秩 3 Hermitian 曲线与多扭曲弧上界}（Stage~42）：证明 Frobenius 扭曲笔与秩 3 对角 Hermitian 曲线上的亚 MDS 弧界 $2(q_0+1)$、多扭曲与奇次扩域的普适常数上界 $4$，以及 Artin--Schreier 三次双扭曲刚性。
+  \item \emph{高维 $(1,\sigma)$-超曲面消元与模 $p$ Ball 切片刚性}（Stages~45--47）：构造 $\PP^r$ 中 $r$ 张超曲面的余子式消元向量与 $(r+1)$ 张超曲面的行列式超曲面，实现 G2 扭曲对偶码字的穿孔与全局去扭曲及奇点零点集零度上界，并结合模 $p$ Ball 切片刚性无条件闭合 $k = p+1$、在开放前沿 $k = p+1+d$ 上组装联合对偶障碍束。
+\end{enumerate}
+文中每一定义、假设与定理均与 \lean{theorem\_registry.sqlite} 及对应 Lean~4 源码一一严格对应。
+\end{abstract}
+
+\tableofcontents
+
+% ============================================================================
+\section{引言与形式化架构}
+\label{sec:intro}
+
+有限域最大距离可分（MDS）码主猜想断言：除偶特征例外情形 $k \in \{3, q-1\}$（可达 $N = q+2$）外，任意 $\F_q$ 上非平凡 $k$ 维线性 MDS 码（等价地，$\PP^{k-1}(\F_q)$ 中任意点数 $N \ge k+1$ 的射影弧）均满足 $N \le q+1$。尽管 Ball~\cite{Ball2012} 闭合了素域情形 $q = p$，且 Ball--De~Beule~\cite{BallDeBeule2012} 与 Fan~\cite{Fan2026} 在扩域 $\F_{p^h}$（$h \ge 2$）上建立了随 $q$ 线性增长的界 $k \le B(p,q)$，但中间开放带 $B(p,q) < k < q + 2 - B(p,q)$ 仍未解决。
+
+奇特征扩域中的核心结构性障碍在于非 RNC 的 $(q+1)$-弧确实存在——最著名的例子是 $\PP^4(\F_9)$ 中的 Glynn $10$-弧，其定义方程本质地涉及非平凡 Frobenius 自同构 $\sigma \neq \id$。因此，仅靠经典二次（$\sigma = \id$）Veronese 障碍无法区分 Glynn 型构型与一般弧。本文所论述的 23 个 Lean~4 模块（Stages~14--47）系统构建了一套\emph{Frobenius 扭曲}几何与代数工具箱，全面推广经典的 Veronese、Gale、Segre--Hasse 与 Ball 引理机制。
+
+表~\ref{tab:stage14-47-map-zh} 给出了从 \lean{theorem\_registry.sqlite} 提取的完整模块清单。全部 23 个模块均在标准 Lean~4 内核公理 \lean{[propext, Classical.choice, Quot.sound]} 下编译通过，无任何 \lean{sorry} 或禁用标记。
+
+\begin{table}[ht]
+\centering
+\small
+\caption{本文覆盖的 23 个 Lean~4 模块清单（Stages~14--47）。}
+\label{tab:stage14-47-map-zh}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}rrr >{\raggedright\arraybackslash}p{4.8cm}@{}}
+\toprule
+\textbf{Lean~4 模块} & \textbf{行数} & \textbf{定理} & \textbf{定义} & \textbf{核心数学内容} \\
+\midrule
+\lean{Stage14\br Odd\br QP3\br MDSClosure} & 476 & 11 & 2 & 奇 $q$ $\PP^3$ MDS 无条件闭合（$q \ge 5$） \\
+\lean{Stage15\br Twisted\br Frobenius\br Gale} & 655 & 11 & 5 & $\Ver_{1,\sigma}$ 与扭曲 Gale 自对偶 \\
+\lean{Stage16\br Twisted\br Lift\br Obstruction} & 828 & 10 & 8 & 单步提升 $\leftrightarrow$ 对偶扩展点障碍 \\
+\lean{Stage17\br Multi\br Dim\br Twisted\br Lift} & 420 & 8 & 2 & 多维提升与割超平面覆盖障碍 \\
+\lean{Stage18\br Twisted\br Castelnuovo\br Rigidity} & 538 & 5 & 2 & $\PP^1$ 交比不动子域刚性 \\
+\lean{Stage19\br Projection\br And\br Twisted\br Unitary} & 570 & 9 & 1 & 投影与扭曲酉矩阵判据 \\
+\lean{Stage20\br RNCTwisted\br Veronese\br Rank} & 553 & 19 & 8 & RNC 上 $\Ver_{1,\sigma}$ 秩相变 \\
+\lean{Stage21\br Det\br Cross\br Ratio\br And\br Lift\br Obstruction} & 463 & 15 & 7 & 行列式交比判据与提升障碍 \\
+\lean{Stage22\br Multi\br Lift\br And\br Tangent\br Weights} & 400 & 13 & 4 & 显式切线权重与多维提升 \\
+\lean{Stage25\br Twisted\br Curve\br Families} & 566 & 15 & 4 & 单项式弧与仿射 Glynn 族 \\
+\lean{Stage26GenGlynnProjectiveAnd\br Obstructions} & 629 & 9 & 5 & 射影 Glynn 族与多步提升障碍 \\
+\lean{Stage31\br Odd\br Char\br Glynn\br F25\br Degeneration} & 384 & 3 & 4 & 纯核 $\F_{25}$ 构造与退化定理 \\
+\lean{Stage32MultiStepLiftAndTwisted\br Projection} & 453 & 5 & 0 & 多步提升与自对偶投影 \\
+\lean{Stage34HasseTangentDichotomyAnd\br CrossLink} & 610 & 12 & 3 & Hasse 切线导数与特征 $p$ 二分 \\
+\lean{Stage35MultiTwistedVeroneseGluing\br AndG5} & 890 & 15 & 6 & 多扭曲 $\Ver_{\vec{\sigma}}$、三投影粘合与 G5 \\
+\lean{Stage36CosetG5AutoGluingG3And\br SegreHasseG4} & 747 & 11 & 2 & 陪集 G5、自动粘合与 Segre--Hasse 上循环 \\
+\lean{Stage37GaloisDualG2AndSegreHasse\br ClosureG4} & 607 & 12 & 3 & Galois 聚合对偶与笔 Hasse 闭合 \\
+\lean{Stage40\br Full\br Lucas\br Hasse\br Duality\br Tower} & 983 & 10 & 0 & 素数幂 Lucas--Hasse Pascal 对偶塔 \\
+\lean{Stage41AllOrderSeminvariantTowerAnd\br GaloisSegreBridge} & 878 & 12 & 1 & 全阶 Pascal 半不变量与 MDS 桥 \\
+\lean{Stage42Rank3HermitianAndMultiTwist\br ArcCaps} & 859 & 30 & 5 & 秩 3 Hermitian 与多扭曲弧上界 \\
+\lean{Stage45HighDimTwistedHypersurface\br Elimination} & 656 & 16 & 6 & 高维余子式消元与行列式超曲面 \\
+\lean{Stage46HighDimZeroLocusCapAnd\br GlobalUntwisting} & 721 & 12 & 0 & 奇点零点集界与全局去扭曲 \\
+\lean{Stage47ModPBallSliceRigidityAnd\br MDSBridge} & 827 & 9 & 1 & 模 $p$ Ball 切片刚性与前沿障碍束 \\
+\midrule
+\textbf{合计（23 个模块）} & \textbf{16,578} & \textbf{314} & \textbf{79} & \textbf{Lean~4 纯核验证通过} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+
+% ============================================================================
+\section{编码理论基础：零和缺陷界、GRS/Gabidulin 刚性与 Frobenius--Hadamard 障碍}
+\label{sec:coding-foundations}
+
+在进入射影扭曲 Veronese 几何（Stages~14--47）之前，\lean{8\_CodingTheory\_And\_Foundations} 类别下的 21 个模块（共 20,676 行代码、270 条公开定理）建立了底层的代数编码理论与 Frobenius--Schur 刚性基石。
+
+\subsection{零和缺陷界、GRS 逆刚性、Goppa 迷向与局部环码}
+
+\begin{itemize}
+  \item \textbf{加权 Fermat 与最小零和界（\lean{WeightedOrthogonalBound}, \lean{MinZeroSumBound}, \lean{FrobeniusTransition}）}：对满足 \lean{NoZeroWeightSubset} 或 \lean{MinZeroSumSize w s$_0$} 的 $k$-正交码 $U \subseteq K^\iota$，当 $k! \neq 0$ 时极化导出 $\dim_K U \le N/k$（\lean{weighted\_fermat\_N\_div\_k\_general}, \lean{weighted\_fermat\_N\_div\_k\_minZeroSum\_general}, \lean{higher\_order\_self\_orthogonal\_code\_bound}）。在特征 $p \le k$ 处，\lean{FrobeniusTransition} 刻画精确的 Frobenius 相变：二元 $k$-正交界（\lean{k\_orthogonal\_binary\_code\_bound}）、截断幂和界（\lean{power\_sum\_truncated\_bound\_of\_char\_le}）及非素域上的 Frobenius 扭曲余维数界（\lean{frobenius\_twist\_codim\_bound}）。
+  \item \textbf{MDS / Singleton 缺陷乘积下界与 GRS 逆定理（\lean{MDSProductSingleton}, \lean{SingletonDefectBounds}, \lean{GRSInverseTheorem}, \lean{AsymmetricGRSRigidity}）}：证明 MDS 码及任意 Singleton 缺陷 $g$ 码的 Hadamard 积/幂下界与 $k$-正交界（\lean{mds\_hadamardPow\_lower\_bound}, \lean{singletonDefect\_hadamardPow\_lower\_bound}, \lean{singletonDefect\_k\_orthogonal\_bound}）；在临界维数处经 Kneser 稳定子界（\lean{kneser\_square\_stabilizer\_bound}）迫使码为广义 Reed--Solomon（GRS）码（\lean{shift\_compact\_mds\_eq\_grs}, \lean{critical\_mds\_restrict\_eq\_grs}, \lean{extremal\_k\_orthogonal\_mds\_restrict\_eq\_grs}），并推广至非对称多码对（\lean{asymmetric\_critical\_mds\_pair\_eq\_grs}, \lean{asymmetric\_multicode\_critical\_mds\_eq\_grs}）。
+  \item \textbf{交替码、Goppa 迷向、Gabidulin MRD、近 MDS 曲线与局部环码（\lean{AlternantSchurDefect}, \lean{GoppaIsotropy}, \lean{GabidulinRigidity}, \lean{NearMDSCurveRigidity}, \lean{LocalRingCodes}）}：形式化交替迹码 $m$-块 Hadamard 幂上界（\lean{alternant\_trace\_code\_kth\_dim\_le}）、Goppa 码商 Hadamard 迷向与迹子空间唯一性阈值（\lean{trace\_subspace\_uniqueness\_threshold}）、临界 MRD 码的 Gabidulin 刚性（\lean{higher\_order\_critical\_mrd\_eq\_gabidulin}）、近 MDS 码的 Weierstrass 曲线方程（\lean{nearMDS\_weierstrass\_equation}）以及交换局部环上自由 MDR 码的提升定理（\lean{localRing\_free\_mdr\_k\_orthogonal\_bound}, \lean{localRing\_extremal\_mdr\_residue\_eq\_grs}）。
+\end{itemize}
+
+\subsection{双缩短 GRS 粘合、$p$-进 Frobenius 跃迁与椭圆码刚性}
+
+\begin{itemize}
+  \item \textbf{2-挠子集和与双缩短 GRS 粘合（\lean{ShorteningGluing}, \lean{GluingObstructions}）}：证明有限交换群 2-挠子集和定理（\lean{abelian\_group\_2torsion\_subset\_sum}, \lean{full\_group\_subset\_sum\_of\_twoTorsion\_le\_two}）及其椭圆 $(q+2)$-MDS 障碍（\lean{elliptic\_mds\_q\_plus\_2\_obstruction}），并建立对齐与非对齐情形的双缩短 GRS 粘合定理（\lean{two\_shortening\_grs\_gluing\_aligned}, \lean{grs\_intersection\_pgl2\_alignment}, \lean{two\_shortening\_grs\_gluing\_unaligned}）。
+  \item \textbf{Frobenius--Schur 障碍、$p$-进跃迁与椭圆码（\lean{FrobeniusSchurObstruction}, \lean{PAdicFrobeniusOrthogonality}, \lean{MDSFrobeniusRigidity}, \lean{EllipticFrobeniusRigidity}, \lean{ConicDefectCore}）}：对 Frobenius 扭曲 \lean{autTwist $\sigma$ C} 证明临界长度界与多码下界（\lean{finite\_field\_frobenius\_schur\_length\_bound}, \lean{multicode\_frobenius\_schur\_lower\_bound}）、GRS 与局部环码的 $p$-进数字和严格维数跃迁（\lean{grs\_padic\_strict\_dim\_jump}, \lean{grs\_padic\_strict\_dim4\_jump}, \lean{grs\_localRing\_padic\_strict\_dim\_jump}）、非 GRS 码 Frobenius--Schur 界与猜想 D1--D5 刚性等价链（\lean{mds\_nonGRS\_frob\_schur\_ge\_two\_mul}, \lean{conjectureD5\_sharp\_proved}, \lean{conjectureD1\_grs\_proved}, \lean{conjectureD2\_implies\_D3\_ext}, \lean{conjectureD3\_implies\_D2}）、Weierstrass 椭圆码 Frobenius 长度界与 $p$-进跃迁（\lean{ellipticCode\_frobenius\_pair\_length\_bound}, \lean{ellipticCode\_padic\_frobenius\_jump}），以及直接接入第~\ref{sec:lucas-hasse} 节 Lucas--Hasse 塔的顶阶三重积定理 \lean{conicDefect\_top\_triple\_product}。
+\end{itemize}
+
+\section{奇 $q$ 情形 $\PP^3$ MDS 猜想的初等闭合（Stage~14）}
+\label{sec:stage14}
+
+在引入 Frobenius 扭曲之前，\lean{Stage14\br Odd\br QP3\br MDSClosure} 通过将 Segre 圆锥曲线定理经由一般射影投影归纳步骤提升，给出了奇特征 $\PP^3(\F_q)$（$q \ge 5$）MDS 猜想的完全初等自洽证明。
+
+设有限点集 $S \subseteq X$ 配备坐标映射 $v : X \to F^D$ 且满足弧条件 \lean{IsArcOn S v}（任意不超过 $D$ 个点线性无关）。定义行求值映射 \lean{arcRowMap S v}$: F^D \to (S \to F)$ 为 $a \mapsto (x \mapsto \sum_i a_i v(x)_i)$，其像码记作 \lean{arcRowCode S v}。
+
+\begin{lemma}[\lean{arcRowCode\_finrank\_and\_isMDS}, \lean{extendedGrsSpace\_implies\_onRNCOn}]
+若 $v$ 在 $S$ 上为弧且 $|S| \ge D$，则 \lean{arcRowMap S v} 为单射，\lean{arcRowCode S v} 是 $D$ 维 MDS 码；若 \lean{arcRowCode S v} 等于具有处处非零列乘子的 $r+1$ 维广义扩展 Reed--Solomon 码，则 $S$ 位于有理正规曲线上（\lean{OnRNCOn S v}）。
+\end{lemma}
+
+结合奇 $q$ 情形下 $\PP^2(\F_q)$ 中 $(q+1)$-弧的 Segre 分类，即得平面上界与圆锥分类：
+\begin{theorem}[\lean{segre\_conic\_onRNC\_of\_isArc\_odd\_q}, \lean{p2\_arc\_card\_le\_q\_plus\_1\_odd\_q}]
+设 $F$ 为满足 $2 \neq 0$ 的有限域，则 $\PP^2(F)$ 中任意弧 $S$ 满足 $|S| \le |F| + 1$，且任意大小为 $|F| + 1$ 的弧必位于一条圆锥曲线上（\lean{OnRNCOn S v}）。
+\end{theorem}
+
+核心升维归纳引擎如下：
+\begin{theorem}[\lean{rnc\_classification\_implies\_next\_dim\_mds\_bound}]
+\label{thm:rnc-next-dim-zh}
+设 $F$ 为有限域，$r \ge 2$ 且 $|F| \ge r + 3$。若 $\PP^r(F)$ 中每个 $(|F|+1)$-弧都位于一条有理正规曲线上，则 $\PP^{r+1}(F)$ 中每个弧 $S$ 都满足 $|S| \le |F| + 1$。
+\end{theorem}
+\begin{proof}[Lean~4 推导概要]
+反设 $|S| \ge |F| + 2$。任取两点 $x_0 \neq x_1 \in S$，经可逆矩阵左乘（\lean{isArcOn\_left\_mul}）将 $x_0$ 规范化为标准基向量并删去该坐标作投影（\lean{dropCoord\_isArcOn\_erase}），得到 $\PP^r(F)$ 中点数 $\ge |F| + 1$ 的弧 $S \setminus \{x_0\}$。对其任意 $(|F|+1)$-子集应用归纳假设即知其位于 RNC 上。对第二中心 $x_1$ 重复此操作，并调用 \lean{Stage13\br Elementary\br MDSAnd\br Poset} 的双投影 Cremona 粘合定理，迫使每个 $(r+4)$-子集位于 RNC 上，从而与 RNC 至多含 $|F|+1$ 个点矛盾。
+\end{proof}
+
+将定理~\ref{thm:rnc-next-dim-zh} 在 $r=2$ 处与 Segre 圆锥曲线定理实例化，立得：
+\begin{corollary}[\lean{p3\_arc\_card\_le\_q\_plus\_1\_odd\_q}]
+对任意特征不为 $2$ 且 $|F| \ge 5$ 的有限域 $F$，$\PP^3(F)$ 中每个弧 $S$ 均满足 $|S| \le |F| + 1$。
+\end{corollary}
+
+% ============================================================================
+\section{扭曲 Veronese 几何与提升障碍（Stages~15--22, 32, 35）}
+\label{sec:twisted-veronese}
+
+为刻画扩域 $\F_{p^h}$ 上受非平凡域自同构 $\sigma \in \operatorname{Aut}(F)$ 作用的弧，Stages~15--22, 32 与 35 将经典二次 Veronese 映射 $x \mapsto x \otimes x$ 替换为\emph{$\sigma$-扭曲 Veronese 映射} $x \mapsto x \otimes \sigma(x)$。
+
+\subsection{扭曲 Veronese 矩阵与扭曲 Gale 自对偶（Stage~15）}
+
+\begin{definition}[\lean{twistedVeroneseMat}, \lean{twistedVeroneseDep}, \lean{TwistedGaleSelfDual}]
+设 $\sigma : F \simeq_{+*} F$ 为域自同构，$p : \mathrm{Fin}\,N \to F^{r+1}$ 为点构型。定义\emph{$\sigma$-扭曲 Veronese 矩阵}为 $(r+1)^2 \times N$ 矩阵
+\[
+  \bigl(\Ver_{1,\sigma}(p)\bigr)_{(a,b),\,j} \;=\; p_j(a)\,\sigma\bigl(p_j(b)\bigr),
+\]
+其右核 $\mathcal{D}_\sigma(p) := \kerop\bigl(\Ver_{1,\sigma}(p)\bigr) \subseteq F^N$ 记为 \lean{twistedVeroneseDep}。等价地（\lean{twistedVeroneseDep\_sesquilinear\_vanish}），$\lambda \in \mathcal{D}_\sigma(p)$ 当且仅当对所有线性型 $L_1, L_2 : F^{r+1} \to F$ 有
+\[
+  \sum_{j=0}^{N-1} \lambda_j\,L_1(p_j)\,\sigma\bigl(L_2(p_j)\bigr) \;=\; 0.
+\]
+当 $N = 2r+2$ 且规范化为标准单形 $\{e_0,\dots,e_r\}$ 与 $r+1$ 个点 $p_0,\dots,p_r$ 之并时，称构型是\emph{$\sigma$-扭曲 Gale 自对偶}（\lean{TwistedGaleSelfDual}），若存在处处非零权重 $c \in (F^\times)^{r+1}$ 使得所有 $m \neq n$ 的扭曲对角配对 $\langle p_m, p_n \rangle_{\sigma,c} := \sum_u c_u p_m(u) \sigma(p_n(u))$ 为零。
+\end{definition}
+
+取 $\sigma = \id$ 即还原经典 Gale 自对偶（\lean{twistedGaleSelfDual\_refl\_iff}）。在弧条件下，Stage~15 证明非对角配对矩阵 \lean{twisted\br Hadamard\br Pair\br Mat} 的任意非零核向量处处非零（\lean{ker\_twistedHadamardPairMat\_nowhere\_zero\_of\_arc}），从而给出精确等价：
+\begin{theorem}[\lean{twistedGaleSelfDual\_iff\_twistedVeroneseDep\_nowhere\_zero}]
+对标准单形并形式的 $\PP^r(F)$ 中 $(2r+2)$-弧，\lean{TwistedGaleSelfDual $\sigma$ r p} 成立当且仅当 $\mathcal{D}_\sigma$ 包含处处非零向量 $\lambda$。
+\end{theorem}
+
+\subsection{支撑集阈值与精确提升-扩展对偶（Stages~16--17, 32）}
+
+Stage~16 将初等支撑界 $|\supp(\lambda)| \ge r+2$ 锐化至最优阈值 $2r+2$：
+\begin{theorem}[\lean{twistedVeroneseDep\_support\_card\_ge\_two\_mul\_add\_two}, \lean{finrank\_twistedVeroneseDep\_le\_one\_of\_card\_eq}]
+设 $p : \mathrm{Fin}\,N \to F^{r+1}$ 为 $\PP^r(F)$ 中的弧且 $0 \neq \lambda \in \mathcal{D}_\sigma(p)$，则 $|\supp(\lambda)| \ge 2r+2$。由此推出：
+\begin{enumerate}
+  \item 若 $N < 2r+2$，则 $\mathcal{D}_\sigma(p) = 0$（\lean{twistedVeroneseDep\_eq\_bot\_of\_lt}）；
+  \item 若 $N = 2r+2$，则任意非零 $\lambda \in \mathcal{D}_\sigma(p)$ 处处非零且 $\dim_F \mathcal{D}_\sigma(p) \le 1$；
+  \item 若 $N \ge 2r+2$，则 $\dim_F \mathcal{D}_\sigma(p) \le N - (2r+1)$（\lean{finrank\_twistedVeroneseDep\_le\_sub}）。
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Lean~4 推导概要]
+若 $S = \supp(\lambda)$ 满足 $|S| \le 2r+1$，则将 $S$ 分为 $|S_1| \le r+1$ 与 $|S_2| \le r$ 两部分。取在 $S_2$ 上消失的非零线性型 $L_2$；对任意 $j_0 \in S_1$，取在 $S_1 \setminus \{j_0\}$ 上消失且 $L_1(p_{j_0}) \neq 0$ 的线性型 $L_1$。由弧条件知 $L_2(p_{j_0}) \neq 0$，于是半双线性消失等式坍缩为 $\lambda_{j_0} L_1(p_{j_0}) \sigma(L_2(p_{j_0})) = 0$，迫使 $\lambda_{j_0} = 0$，矛盾。
+\end{proof}
+
+在临界点数 $N = 2r+2$ 处，非零 $\lambda \in \mathcal{D}_\sigma(p)$ 将对偶码 $\kerop(\mathrm{colSumMap}\,p)$ 同构于扭曲码字映射 $\alpha \mapsto (\lambda_j \sigma(\langle \alpha, p_j \rangle))_j$ 之像（\lean{range\_twistedCodewordMap\_eq\_ker\_colSumMap}）。对任意候选提升坐标 $z : \mathrm{Fin}\,N \to F$（构成 $\PP^{r+1}(F)$ 中的 \lean{liftPoint p z}），定义\emph{对偶目标点}
+\[
+  \mathrm{dualTargetPoint}(\sigma, p, \lambda, z)_a \;:=\; \sigma^{-1}\!\left(\sum_{j=0}^{N-1} z_j \lambda_j \sigma\bigl(p_j(a)\bigr)\right) \;\in\; F^{r+1}.
+\]
+利用配对恒等式 \lean{lift\_pairing\_eq\_sigma\_dot}，Stage~16 证得精确对偶定理：
+\begin{theorem}[\lean{liftPoint\_arc\_iff\_isArcExtension\_dualTargetPoint}, \lean{no\_arc\_lift\_of\_complete\_of\_twistedVeroneseDep}]
+设 $p$ 为 $\PP^r(F)$ 中存在非零 $\lambda \in \mathcal{D}_\sigma(p)$ 的 $(2r+2)$-弧，则 \lean{liftPoint p z} 为 $\PP^{r+1}(F)$ 中的弧当且仅当 \lean{dualTargetPoint $\sigma$ p $\lambda$ z} 是 $p$ 的弧扩展点（\lean{IsArcExtension}）。特别地，若 $p$ 为完备弧（\lean{IsCompleteArc p}），则 $p$ 不允许向 $\PP^{r+1}(F)$ 作任何弧提升。
+\end{theorem}
+
+Stage~17 借助总扭曲对偶子空间 \lean{total\br Twisted\br Dual\br Subspace} 将该障碍推广至 $d$ 维多步提升 \lean{multiLiftPoint p Z}：若每个过 $d$ 个对偶目标点的非零超平面均被 $p$ 的某割 $r$-子集覆盖，则不存在 $d$ 步弧提升（\lean{multiLift\_hyperplane\_incidence\_le}, \lean{no\_multiLift\_of\_secant\_hyperplane\_cover}）。Stage~32 则反向建立从 $\PP^{r+d}(F)$ 投影到 $\PP^r(F)$ 的多步提升还原与自对偶投影处处非零定理（\lean{twistedVeroneseDep\_proj\_nowhere\_zero\_of\_selfDual}, \lean{no\_add\_arc\_of\_twistedVeronese\_and\_secantCover}）。
+
+\subsection{交比刚性、扭曲酉判据、显式切线权重与 RNC 秩相变（Stages~18--22）}
+
+Stages~18--22 对 $\mathcal{D}_\sigma(p) \neq 0$ 给出完备的代数刻画：
+\begin{itemize}
+  \item \textbf{$\PP^1$ 不动子域刚性（Stage~18）}：对 $\PP^1(F)$ 中四点 $(1,0), (0,1), (1,1), (1,t)$，有 $\mathcal{D}_\sigma(\text{\lean{p1FourPts}}\,t) \neq 0 \iff \sigma(t) = t$（\lean{p1\_four\_points\_twisted\br VeroneseDep\_ne\_bot\_iff}）；对 $m+4$ 个规范化点，$\mathcal{D}_\sigma$ 达到最大维数 $m+1$ 当且仅当全部参数落入不动子域 $F^\sigma$（\lean{p1\_twistedVeroneseDep\_finrank\_eq\_iff\_fixed\_subfield}）。
+  \item \textbf{扭曲酉矩阵与行列式交比判据（Stages~19, 21）}：对标准形 $(2r+2)$-弧 $\mathrm{stdArc}(M)$，$\mathcal{D}_\sigma \neq 0$ 当且仅当存在可逆对角阵 $D_1, D_2$ 使 $M^{-1\top} = D_1 \sigma(M) D_2$（\lean{twistedVeroneseDep\_stdArc\_ne\_bot\_iff\_twistedUnitary}），等价于 $M^{-1\top}$ 的所有 $2\times 2$ 交比等于 $\sigma$ 作用在 $M$ 对应交比上（\lean{twistedVeroneseDep\_stdArc\_ne\_bot\_iff\_crossRatio\_frob}）。Stage~21 通过单列置换行列式 \lean{swapDet$_0$}, \lean{swapDet$_1$} 去掉标准形假设，得到一般 $(2r+2)$-弧的行列式交比判据（\lean{twistedVeroneseDep\_ne\_bot\_iff\_det\_crossRatio\_frob}）。
+  \item \textbf{显式切线权重（Stage~22）}：在行列式交比条件下，Stage~22 用 \lean{swapDet$_0$}, \lean{swapDet$_1$} 之比显式构造处处非零生成元 \lean{explicitTwistedWeight}，证明 $\mathcal{D}_\sigma(p)$ 由 \lean{explicit\br Twisted\br Weight} 张成（\lean{twisted\br VeroneseDep\_eq\_span\_explicit\br TwistedWeight}）。
+  \item \textbf{RNC 秩相变（Stage~20）}：对有理正规曲线 $t \mapsto (1, t, \dots, t^r)$ 与 Frobenius $\sigma(x) = x^m$（$m \ge 1$），扭曲指数集 $E(r,m) = \{a + mb : 0 \le a, b \le r\}$ 精确决定 $\Ver_{1,\sigma}$ 的秩：当 $N > (m+1)r$（或射影弧 \lean{rncProjArc} 满足 $N \ge (m+1)r$）时，若 $r < m$ 则满秩 $(r+1)^2$（\lean{rncArc\_full\_rank\_of\_lt}），若 $1 \le m \le r+1$ 则秩坍缩为 $(m+1)r + 1$（\lean{rncArc\_drop\_rank\_of\_le}）。
+\end{itemize}
+
+\subsection{多扭曲 Veronese、三投影粘合与扰动 RNC 排除（Stage~35--36）}
+
+Stage~35 将 $\Ver_{1,\sigma}$ 推广至任意 $d$ 元自同构组 $\vec{\sigma} = (\sigma_0,\dots,\sigma_{d-1})$（\lean{multi\br Twisted\br Veronese\br Dep}），证明最优支撑下界 $|\supp(\lambda)| \ge dr + 2$（\lean{multiTwistedVeroneseDep\_support\_card\_ge}）以及\emph{三投影粘合定理}（\lean{twistedVeroneseDep\_three\_projection\_gluing}）：若 $\PP^{r+1}(F)$ 中构型从三个基点删坐标投影均具有两两重叠成比例的 $\sigma$-扭曲依赖，则它们唯一粘合为全局依赖；Stage~36 进一步在双投影维数 $\le 1$ 时借助乘法上循环引理 \lean{cocycle\_from\_pairwise\_proportional} 实现自动粘合（\lean{twistedVeroneseDep\_auto\_gluing\_of\_finrank\_le\_one\_double\_proj}）。
+
+此外，Stages~35--36 针对单单项式扰动 RNC（$t \mapsto (1, t, \dots, t^m + c t^k, \dots, t^r)$，\lean{perturbedRNC}）建立了 G5 排除判据：只要存在单射元组 $t$ 使 $\det(\text{\lean{perturbedColMat}}\,m\,k\,t) \neq 0$，则禁止比值所在的 $(k-m)$ 次幂陪集中的一切非零 $c$ 均不能成弧；特别地，当 $\gcd(k-m, |F|-1) = 1$ 时任意非零扰动皆非弧（\lean{perturbedRNC\_not\_isArc\_of\_coprime\_finField}, \lean{perturbedRNC\_not\_isArc\_of\_finField\_tag\_cover}）。
+
+% ============================================================================
+\section{广义 Glynn--Frobenius 族与 $\F_{25}$ 退化定理（Stages~25--26, 31）}
+\label{sec:glynn}
+
+$\F_9$ 上的 Glynn $10$-弧 $\{(1,t,t^2,t^3,t^4 + c t^6)\}$（$1 + c\sigma(c) = 0$，$\sigma(x)=x^3$）是 $\PP^4(\F_9)$ 中经典的非 RNC MDS 弧。Stages~25, 26 与 31 将该构造系统推广到任意阶为 $(r+1)^2$ 的二次扩域 $F$（配对合 Frobenius $\sigma(x) = x^{r+1}$）。
+
+首先，对一般单项式弧 $p_j(a) = t_j^{e_a}$（\lean{monomialArc}），Stage~25 利用有限域幂和恒等式 $\sum_{t\in F} t^m = 0$（$(q-1)\nmid m$）与 $-1$（$0 \neq m$ 且 $(q-1)\mid m$），分别以普通与模 $q-1$ 扭曲指数集给出 $\Ver_{1,\sigma}$ 的秩上界（\lean{finrank\_range\_twistedVeroneseMat\_monomialArc\_le\_mod}）。进而得到：
+
+\begin{theorem}[广义 Glynn 族的均匀扭曲依赖与经典逃逸]
+设 $r \ge 2$，$|F| = (r+1)^2$，$\sigma(x) = x^{r+1}$，且 $c \in F$ 满足 $1 + c\sigma(c) = 0$。则：
+\begin{enumerate}
+  \item 仿射族 \lean{genGlynnAffine}（位于 $\PP^r(F)$，大小 $(r+1)^2$）与完整射影族 \lean{genGlynnFullProj}（位于 $\PP^{2r}(F)$，大小 $(r+1)^2+1$）均以全 $1$ 向量 $\mathbf{1}$ 作为处处非零的 $\sigma$-扭曲 Veronese 依赖：$\mathbf{1} \in \mathcal{D}_\sigma$。
+  \item 当 $2 \neq 0$ 且 $c \neq 0$ 时，$\mathbf{1} \notin \mathcal{D}_{\id}$，表明该族逃逸经典无扭曲依赖。
+  \item 由此，\lean{genGlynnFullProj}（以及 $1+c\sigma(c) \neq 0$ 情形的 \lean{genGlynnProj}）自动满足 Stage~17 多步提升割超平面覆盖障碍（\lean{genGlynnFullProj\_no\_multiLift\_of\_secant\_cover}）。
+\end{enumerate}
+\end{theorem}
+
+在 $r=2$（$|F|=9$）处上述构造给出真正的 Glynn $10$-弧。那么在下一个奇特征实例 $r=4$（$|F|=25$，$\PP^8(\F_{25})$ 中的 $26$ 点构型）处它是否仍为弧？Stage~31 在 Lean~4 纯核中显式构造有限域结构 \lean{F25}（\lean{card\_F25 : Fintype.card F25 = 25}，\lean{frob5\_apply\_eq\_pow\_five}），给出了无条件否定回答：
+\begin{theorem}[\lean{genGlynnFullProj\_F25\_not\_isArc}]
+对任意满足 $1 + c \cdot c^5 = 0$ 的 $c \in \F_{25}$，$\PP^8(\F_{25})$ 中的 $26$ 点构型 \lean{genGlynnFullProj 4 F25.frob5 c F25.f25Enum} \emph{不是}弧（存在线性相关的 $9$-子集）。
+\end{theorem}
+
+% ============================================================================
+\section{Hasse 切线二分与全阶 Lucas--Hasse 对偶塔（Stages~34, 36--37, 40--41）}
+\label{sec:lucas-hasse}
+
+在正特征 $p$ 下，若切超平面个数 $t$ 被 $p$ 整除，Segre 切线引理中的一阶普通导数可能恒零。Stages~34, 36--37, 40--41 以任意阶 \emph{Hasse--Schmidt 方向导数} 取代普通导数，建立起全阶 Lucas--Hasse 对偶塔。
+
+\subsection{Hasse 切线导数与特征 $p$ 二分（Stages~34, 36）}
+
+对线性型族 $T : \iota \to (F^{r+1} \to_F F)$，定义切线积 $P_T(v) := \prod_{i \in \iota} T_i(v)$（\lean{tangentPoly}）及其 $k$ 阶 Hasse 方向导数（\lean{hasseTangentDeriv}）：
+\[
+  D^{(k)}_T(v; w) \;:=\; \sum_{\substack{S \subseteq \iota \\ |S| = k}} \left(\prod_{i \in S} T_i(w)\right)\left(\prod_{j \notin S} T_j(v)\right).
+\]
+Hasse 形式的 Euler 恒等式给出 $D^{(k)}_T(v; v) = \binom{|\iota|}{k} P_T(v)$（\lean{hasseTangentDeriv\_self}）。利用特征 $p$ 下的二项式恒等式 $\binom{mp-1}{p-1} = 1$ 与 $\binom{mp}{p} = m$（\lean{char\_p\_choose\_mul\_identities}），Stage~34 证得：当 $|\iota| = mp$ 且 $p \nmid m$ 时，禁止子空间外不存在 $p$ 阶 Hasse 临界点（\lean{char\_p\_no\_pth\_hasseCritical\_of\_not\_dvd}），并直接实例化至 $\F_{25}$ 上 $t=10$ 的无 $5$ 阶临界点定理（\lean{F25\_t10\_no\_fifth\_hasseCritical}）。Stage~36 进一步在唯一根 $T_{i_0}(v)=0$ 处将 $D^{(k)}_T(v; w)$ 分解为 $T_{i_0}(w) \cdot \text{\lean{reduced\br Hasse\br Tangent\br Deriv}}$，导出反对称 Segre--Hasse 上循环（\lean{segre\_hasse\_antisymmetric\_cocycle}）。
+
+\subsection{Galois 聚合对偶子空间与笔 Hasse 闭合（Stage~37）}
+
+Stage~37 贯通 G2 与 G4 两条路线：一方面定义 Galois 聚合对偶子空间 \lean{galois\br Aggregated\br Dual\br Subspace}（记作 $\mathcal{G}(p) := \bigsqcup_{\sigma} \mathcal{T}_\sigma(p) \le \kerop(\mathrm{colSumMap}\,p)$），证明其 $\mathrm{GL}_{r+1}$-不变性与非嵌套自同构下的严格维数增长；另一方面对切超平面笔 $T_\lambda = e_1 - \lambda e_2$（$\lambda \in T$）定义 \lean{pencilHasseDeriv}，证明在对偶顶点处精确还原初等对称多项式 $(-1)^m e_m(T)$（\lean{pencilHasseDeriv\_dual\_vertices\_eq\_elemSymm}），在最高阶 $m = |T|$ 处直接导出 $k$ 维 MDS 码（$k \ge 3$）的 Segre--Hasse 三重积闭合定理（\lean{segre\_hasse\_top\_triple\_product\_closure}, \lean{segre\_hasse\_reduced\_triple\_product\_of\_extension\_point}）。
+
+\subsection{素数幂 Lucas--Hasse 塔与全阶 Pascal 半不变量（Stages~40--41）}
+
+对 MDS 圆锥缺陷三元组 \lean{IsConicDefectTriple t $T_x$ $T_y$ $T_z$ $\lambda_0$ $\mu_0$ $\nu_0$}，Stage~40 证明一般平移律 \lean{conicDefect\_master\_shift\_law}。当 $t = p^s$ 为特征 $p$ 下的素数幂时，Lucas 定理使二项式系数坍缩（\lean{charP\_choose\_prime\_pow\_vanish}, \lean{charP\_choose\_prime\_pow\_sub}），从而导出\emph{Lucas--Hasse Pascal 对合塔}：
+\begin{theorem}[\lean{conicDefect\_lucas\_hasse\_tower}, \lean{conicDefect\_lucas\_hasse\_pascal\_involution}]
+在特征 $p$ 下，对任意素数幂圆锥缺陷三元组（$t = p^s$）及任意 $2 \le m < p^s$，归一化初等对称序列 $a_j := e_{j+2}(T_y)/\mu_0^{j+2}$ 与 $b_i := e_{i+2}(T_z)/\nu_0^{i+2}$ 满足对合带符号 Pascal 变换
+\[
+  a_j \;=\; (-1)^j \sum_{i=0}^{j} \binom{j}{i} b_i.
+\]
+\end{theorem}
+该变换在 2 阶（$p^s \ge 3$）立即给出 $e_2(T_x)e_2(T_y)e_2(T_z)$ 三重积定律，在 3 阶（$p^s \ge 4$）给出循环比与三次不变量（\lean{conicDefect\_primePow\_order3\_cubic\_invariant}）。
+
+Stage~41 引入\emph{全阶 Pascal 半不变量} \lean{pascalSeminvariant}：
+\[
+  I_k(a) \;:=\; \sum_{j=0}^{k} (-1)^j \binom{k}{j} a_0^{k-1-j}\, a_1^j\, a_{k-j}
+  \quad \bigl(I_2(a) = a_0 a_2 - a_1^2,\;\; I_3(a) = a_0^2 a_3 - 3 a_0 a_1 a_2 + 2 a_1^3\bigr),
+\]
+证明其在带符号 Pascal 对合下仅差符号 $(-1)^k$（\lean{pascalSeminvariant\_pascal\_transform}），进而导出：
+\begin{theorem}[全阶 Pascal 半不变量对偶与 MDS 桥]
+对所有 $2 \le k < p^s - 2$，$T_x, T_y, T_z$ 的 $k$ 阶 Pascal 半不变量满足精确三重积对偶律（$k=2$ 为 4 阶判别式三重积，$k=3$ 为 5 阶三次半不变量三重积），在任意 $\sigma \in \operatorname{Aut}(K)$ 下满足 Galois 轨道范数不变性，并完整桥接至素数幂圆锥缺陷 $k$ 维 MDS 码的 G2/G4 联合结构。
+\end{theorem}
+
+% ============================================================================
+\section{秩 3 Hermitian 上界、高维 $(1,\sigma)$-消元与模 $p$ Ball 切片（Stages~42, 45--47）}
+\label{sec:high-dim}
+
+\subsection{秩 3 Hermitian 与多扭曲平面弧上界（Stage~42）}
+
+Stage~42 对位于 Frobenius 扭曲曲线上的仿射平面弧 $A \subseteq K \times K$（\lean{IsAffinePlanarArc}：任意三点不共线）证明了一系列严格低于扩域 MDS 阈值 $q_0^h - 1$（$h \ge 3$）的亚 MDS 上界（\lean{sub\_mds\_extension\_field\_separation}）：
+\begin{itemize}
+  \item \textbf{单扭曲笔上界}：若 $p.1^{q_0+1} = c$，则 $|A| \le 2(q_0+1)$，且饱和时曲线上每个外部点必与 $A$ 中两点共线（\lean{frobenius\_twisted\_pencil\_arc\_cap\_and\_saturation}）。
+  \item \textbf{多扭曲普适常数 4 上界}：若同时满足 $p.1^{q_1+1} = c_1 \neq 0$ 与 $p.1^{q_2+1} = c_2$，则 $|A| \le 2\gcd(q_1+1, q_2+1)$（\lean{multi\_twist\_pencil\_gcd\_arc\_cap}）；对连续 Frobenius 扭曲 $(q_0, q_0^2)$ 或任意奇次扩域 $\F_{q_0^{2m+1}}$，均坍缩为普适常数 $|A| \le 4$（\lean{multi\_twist\_consecutive\_frobenius\_universal\_four\_cap}, \lean{odd\_degree\_extension\_twisted\_pencil\_universal\_four\_cap}）。
+  \item \textbf{对角秩 3 曲线与 Artin--Schreier 三次刚性}：位于两条独立对角秩 3 Hermitian 曲线交上的弧满足 $|A| \le 2(q_0+1)$（\lean{two\_diagonal\_rank3\_curves\_arc\_cap}），在三次扩域 $\F_{p^3}$ 双扭曲下 $|A| \le 4$（\lean{cubic\_extension\_dual\_twist\_diagonal\_arc\_cap}）；Artin--Schreier 方程组 $\sigma(y)+y = z\sigma(z)$ 与 $\sigma^2(y)+y = c z\sigma^2(z)$（$\sigma^3=\id, 2\neq 0, c\neq 1$）强制 $y = z = 0$（\lean{artin\_schreier\_cubic\_dual\_twist\_rigidity}）。此外还证明了圆锥曲线截点界 $2(q_0+1)$ 与非退化秩 3 Hermitian 极线唯一性（\lean{projective\_conic\_twisted\_curve\_cap}, \lean{rank3\_hermitian\_polar\_line\_tangent\_uniqueness}）。
+\end{itemize}
+
+\subsection{高维 $(1,\sigma)$-超曲面消元与全局去扭曲（Stages~45--46）}
+
+Stages~45--46 将三维叉积消元推广至任意射影维数 $\PP^r(F)$。定义 $(1,\sigma)$-扭曲超曲面型 $H_M^\sigma(v) := v^\top M \sigma(v)$（\lean{twisted\br Hypersurface\br Form}）与消失空间 $\mathcal{H}_\sigma(p) := \{M : H_M^\sigma(p_j) = 0\;\forall j\} \cong \kerop(\Ver_{1,\sigma}(p)^\top)$（\lean{twisted\br Hypersurface\br Space}），满足精确秩-零度对偶 $\dim_F \mathcal{H}_\sigma(p) + N = \dim_F \mathcal{D}_\sigma(p) + (r+1)^2$（\lean{finrank\_twistedHypersurfaceSpace\_add\_eq}）。
+
+对任意 $r$ 张超曲面 $M_0,\dots,M_{r-1} \in \mathcal{H}_\sigma(p)$，定义 $r$ 次\emph{余子式消元向量} $Q_M(v) := \text{\lean{elimCofactorVec}}\,M\,v \in F^{r+1}$，满足 $\langle w, Q_M(v) \rangle = \det(\text{\lean{elimMat}}\,M\,v\,w)$：
+\begin{theorem}[\lean{high\_dim\_twisted\_hypersurfaces\_elimination}, \lean{r\_add\_one\_twisted\_hypersurfaces\_det\_vanish}]
+若 $v \in F^{r+1}$ 满足 $v^\top M_i \sigma(v) = 0$（$\forall i \in \mathrm{Fin}\,r$），则对任意 $a, b$ 有 $\sigma(v_a) Q_M(v)_b = \sigma(v_b) Q_M(v)_a$；当 $Q_M(v) \neq 0$ 时存在标量 $\mu$ 使 $\sigma(v) = \mu\, Q_M(v)$（\lean{high\_dim\_proportional\_of\_elimCofactorVec\_ne\_zero}）。进一步，若 $v \neq 0$ 落在 $r+1$ 张扭曲超曲面上，则 $v$ 必落在\emph{无扭曲}的 $(r+1)$ 次行列式超曲面 $\det(M_0^\top v \;\cdots\; M_r^\top v) = 0$ 上（\lean{detHypersurface}）。
+\end{theorem}
+
+将 $\sigma(p_j) = \mu_j Q_M(p_j)$ 代入 G2 码字，即可消去 Frobenius 扭曲，得到穿孔与全局去扭曲正交关系（\lean{high\_dim\_elimination\_locks\_G2\_codewords}, \lean{high\_dim\_elimination\_punctured\_untwist\_G2}, \lean{high\_dim\_untwisted\_trace\_orthogonality}）。Stage~46 进一步控制奇点零点集 $S_0 = \{j : Q_M(p_j) = 0\}$：当 $\spn\{M_0,\dots,M_{r-1}\}$ 不含非零奇异阵时 $S_0 = \emptyset$，实现全局去扭曲（\lean{high\_dim\_global\_untwist\_G2\_of\_nonsingular\_span}）；对含可逆阵 $M_0$ 的独立笔 $(M_0, M_1)$，由特征空间分解给出 $|S_0| \le r+1$（\lean{high\_dim\_dual\_twist\_pencil\_cap}）；即便存在有界奇点集 $|S_0| \le B$，穿孔去扭曲仍保持零压缩刚性（\lean{high\_dim\_bounded\_puncture\_zero\_compression}）。
+
+\subsection{模 $p$ Ball 切片刚性与开放前沿障碍束（Stage~47）}
+
+Stage~47 将高维 $(1,\sigma)$-超曲面理论与特征 $p$ 下的 Ball 行列式引理汇合。对 $k \times N$ MDS 生成矩阵 $G$、大小 $k-2$ 的子集 $A$ 及不交子集 $C_0$，定义第 $m$ 阶 \emph{Ball 切片和} \lean{ballSliceSum}。在假设反例 $N = q+2$、维数 $k = p + 1 + d$（$0 \le d \le p-1$）下：
+\begin{theorem}[模 $p$ Ball 切片刚性与开放前沿障碍束]
+在 $\mathrm{CharP}\,K\,p$（$p \ge 3$）中，任意假设的 $(q+2, p+1+d)$-MDS 码满足：
+\begin{enumerate}
+  \item 下块所有模 $p$ Ball 切片恒为零（\lean{ball\_weight\_lower\_block\_vanish}），上块切片受显式二项式比锁定（\lean{ball\_weight\_upper\_block\_binomial\_lock}），在 $k = 2p$ 处全部上切片相等（\lean{ball\_weight\_two\_char\_all\_upper\_slices\_eq}），在 $k = mp+1$ 处精确消失（\lean{ball\_weight\_mult\_char\_add\_one\_slice\_vanish}）。
+  \item 在 $d = 0$（$k = p+1$，$|K| \ge 3p-3$）处，Ball 权重被迫为常数，从而无条件排除 $(q+2, p+1)$-MDS 码的存在性（\lean{no\_mds\_q\_plus\_2\_of\_k\_eq\_char\_add\_one}）。
+  \item 在一般前沿 $k = p+1+d$ 上，该码同时满足上述模 $p$ Ball 切片锁定以及对任意 $\sigma \in \operatorname{Aut}(\F_q)$ 的高维 $(1,\sigma)$-超曲面秩-零度与行列式消元障碍束（\lean{mds\_open\_frontier\_dual\_obstruction\_bundle}）。
+\end{enumerate}
+\end{theorem}
+
+% ============================================================================
+\section{结语与研究定位}
+\label{sec:conclusion}
+
+Stages~14--47 的 23 个 Lean~4 模块共同构建了一套完整的、经过机器纯核验证的有限域 MDS 码 Frobenius 扭曲几何工具体系。它与特征 3 Fan 边界推导论文（\lean{char3\_mds\_boundary\_derivation\_zh.pdf}，覆盖 Stages~4, 48 及 49--59）以及技术验证报告（\lean{lean4\_verification\_report\_zh.pdf}，含 Stage~56 跨轨融合定理与 80 模块完整审计）互为补充，构成了面向奇特征扩域 MDS 猜想的完整形式化基石。
+
+\begin{thebibliography}{9}
+\bibitem{Ball2012}
+S.~Ball, \emph{On sets of vectors of a finite vector space in which every subset of basis size is a basis}, J.~Eur.\ Math.\ Soc.\ (JEMS) \textbf{14} (2012), no.~3, 733--748.
+
+\bibitem{BallDeBeule2012}
+S.~Ball and J.~De~Beule, \emph{On sets of vectors of a finite vector space in which every subset of basis size is a basis II}, Des.\ Codes Cryptogr.\ \textbf{65} (2012), no.~1--2, 5--14.
+
+\bibitem{Fan2026}
+X.~Fan, \emph{A linear-in-$q$ range of dimensions for the MDS conjecture over $\F_q$ in odd characteristic}, arXiv:2610.03740 (2026)（已形式化于 \lean{LinearRangeMDS.lean}）.
+
+\bibitem{Segre1955}
+B.~Segre, \emph{Ovals in a finite projective plane}, Canad.\ J.\ Math.\ \textbf{7} (1955), 414--416.
+\end{thebibliography}
+
+\end{document}
