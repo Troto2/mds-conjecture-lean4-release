@@ -6,7 +6,7 @@ authors:
   - family-names: Li
     given-names: Zhengbiao
     affiliation: Yellow River Conservancy Technical University
-version: 1.0.0
+version: 0.1.0
 date-released: 2026-12-11
 license: Apache-2.0
 repository-code: https://github.com/Troto2/mds-conjecture-lean4-release
